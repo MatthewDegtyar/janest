@@ -124,7 +124,7 @@ CAN gains nothing: its CRC and acknowledge bits do not line up with bytes, so it
 ## Not solved or not tested
 
 - The queue routing and the pin overlay were only sized. Joining the blocks may show new problems.
-- **Outside parts:** the pins cannot connect to a network cable directly. A transformer and a line receiver are needed, and the board clock
+- **Outside parts** (allowed by decision 13, they only change voltages; all protocol work is on the chip): the pins cannot connect to a network cable directly. A transformer and a line receiver are needed, and the board clock
   must be within 0.01%. I found no figure for the board's crystal.
 - Half duplex: a collision is noticed when the other side's frame start arrives, then we jam and retry. Only the program was simulated, and it never gives up.
 - The 60 MHz clock is still unproven, for this and for v1.
