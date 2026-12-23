@@ -3,6 +3,7 @@
 import sys, signal, time, traceback, importlib, json, pathlib, h
 from concurrent.futures import ProcessPoolExecutor
 LIMIT = int(__import__("os").environ.get("LIMIT", 60))                                 # seconds per test; a hang is a failure, not a pass
+h.Engine.LOG = "--trace" in sys.argv     # needed in every worker
 HERE = pathlib.Path(__file__).parent
 MODS = sorted(p.stem for p in HERE.glob("p_*.py"))
 for m in MODS: importlib.import_module(m)

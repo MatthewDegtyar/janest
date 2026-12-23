@@ -37,3 +37,29 @@ A third remembers the previous value, so we act once per rising edge.
 4. Why two flip-flops on the strobes, but none on `ui_in`? What must the host promise?
 5. A receiver samples mid-bit. Roughly how far off can our baud rate be before the last bit is
    misread?
+
+## Pin engine (`src/pin_engine.v`)
+
+A tiny processor whose only job is moving pins at exact times. It runs one instruction every clock.
+
+- **Deadlines.** Instead of counting instructions to hit the right moment, a program says "do this at the
+  deadline". The engine waits, acts, and sets the next deadline. If it was too late, it says so.
+- **Shift registers** turn a 32-bit word into bits one at a time, or bits back into a word.
+- **The transducer** is a small lookup table that recodes bits on their way through. Changing the table
+  changes the code: the same hardware does USB, CAN and Ethernet line codes.
+- **CRC unit.** A checksum fed one bit at a time. The polynomial is a register, so it fits any protocol.
+
+## How we know the programs work
+
+1. A program runs in the simulator, connected to a model of the device at the other end.
+2. Where possible, the recorded pins go to a sigrok decoder. Its authors never saw our code, so it catches
+   misreadings we would repeat in our own model. It caught a 1-Wire gap that was too short.
+3. The same run is replayed in the Verilog, and every instruction must match.
+
+## Quiz: milestone 2
+
+1. Why does a 9.77-clock bit need a fraction, when a pin can only change on a whole clock?
+2. What does the `late` flag tell you that a wrong output alone would not?
+3. Why is a decoder written by someone else better evidence than our own model?
+4. Why does CAN need to read back the pin it is driving?
+5. The Verilog matches the simulator exactly. Why doesn't that prove the protocol is right?

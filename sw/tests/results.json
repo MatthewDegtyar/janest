@@ -49,9 +49,9 @@
   "role": "controller, with clock stretching",
   "judge": "sigrok:i2c",
   "note": "",
-  "ok": false,
-  "err": "AssertionError: clock low 246 or set-up 226 too short at 46422 (p_tier1.py:135)",
-  "words": 33
+  "ok": true,
+  "err": null,
+  "words": 34
  },
  {
   "name": "I2C 100/400 kHz",
@@ -429,7 +429,7 @@
   "note": "",
   "ok": true,
   "err": null,
-  "words": 33
+  "words": 34
  },
  {
   "name": "TM1637 display",

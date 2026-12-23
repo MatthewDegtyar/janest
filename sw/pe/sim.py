@@ -13,6 +13,7 @@ def net(n): return 16 + int(n[2:]) if n.startswith("uo") else pin(n)
 def rev32(v): return int(f"{v:032b}"[::-1], 2)
 
 class Engine:
+    LOG = False                                              # record every instruction for the RTL comparison
     def __init__(s, prog, xd=None, **over):
         c = dict(prog.cfg); c.update(over); s.prog, s.cfg, s.mem = prog, c, prog.words
         g = c.get
@@ -26,6 +27,9 @@ class Engine:
         s.x = s.y = s.osr = s.isr = s.ocnt = s.icnt = s.pc = s.link = s.dl = s.par = s.f = 0
         s.mark = s.held = s.mism = s.late = s.under = s.halted = s.xs = 0; s.crc = s.cinit
         s.pout = g("idle1", 0) | g("od", 0); s.poe = g("oe", 0) | g("od", 0) | 0xff
+        s.po0, s.pe0, s.log = s.pout, s.poe, [] if Engine.LOG else None
+        fl = s.omsb << 5 | s.imsb << 4 | s.asyn << 3 | s.xw2 << 2 | s.apull << 1 | s.apush           # as the chip's registers
+        s.init = [fl << 20 | s.pre << 16 | s.jmpp << 12 | s.sidep << 8 | s.inb << 4 | s.outb, s.P, s.poly, s.cinit, s.cres, (s.poe >> 8) << 16 | s.pout, s.othr << 6 | s.ithr, 0]
         s.txq, s.rx, s.evt = [], [], None; s.retired = 0; s.latelog = []
 
     def step(s, t, S, prev):
@@ -56,6 +60,7 @@ class Engine:
                 if y: s.dl = ((now << 8) + (0, 0, s.P >> 1, s.P)[y]) & 0xffffff
         elif op == 10 and not a >> 10 & 1 and not a >> 9 & 1 and not s.txq: return INF
         elif op == 11 and a >> 4 & 1 and not s.evt[0] >> (a & 7) & 1: return INF
+        if s.log is not None: s.log += (t, s.pc, s.x << 16 | s.y, s.osr, s.isr, s.crc)
         if T:
             if isl: s.late = 1; s.latelog.append((t, s.pc))
             s.dl = (s.dl + s.P) & 0xffffff

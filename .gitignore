@@ -17,3 +17,5 @@ test/gate_level_netlist.v
 /tt
 /runs/
 __pycache__/
+
+/test/sim_build/
