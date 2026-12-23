@@ -49,6 +49,14 @@ A tiny processor whose only job is moving pins at exact times. It runs one instr
   changes the code: the same hardware does USB, CAN and Ethernet line codes.
 - **CRC unit.** A checksum fed one bit at a time. The polynomial is a register, so it fits any protocol.
 
+- **Input synchronisers (`src/pin_sync.v`).** Outside signals can change at any moment, even mid-clock. Passing
+  each pin through two flip-flops first makes it safe to use. All engines share one set.
+
+## Proving a rewrite changed nothing
+
+Tests only try some cases. `test/formal/same.sh` asks a solver to find any state and any input where the old and
+new engines disagree. If it finds none, they are identical. It can't say whether the old one was right.
+
 ## How we know the programs work
 
 1. A program runs in the simulator, connected to a model of the device at the other end.

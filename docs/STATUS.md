@@ -34,29 +34,24 @@ The local precheck uses KLayout 0.30.14 and Magic 8.3.706, which differ from the
 | Distinct protocols with a passing program | 71 (79 with variants), see `protocols/MATRIX.md` | Simulated |
 | Whole chip: several engines, shared units, real queues, host port, SERV | **Not built** | Not tested |
 
-### Problem: the real engine is over twice the size I estimated
+| Engine after the deadline rebuild | Proven identical to the version before it, for every state and input (`test/formal/same.sh`) | Formal, RTL |
 
-| | Prototype | Real engine |
-|---|---|---|
-| Area, slow corner | 33,400 + 5,200 µm² for a CRC | 84,200 µm² including CRC |
-| Logic delay, no wiring | 4.0 ns | 7.7 ns, plus 5.3 ns to read the SRAM, of 16.6 ns |
+### Size: 3 engines (decision 9)
 
-| Engines | Area used | Density around SRAMs |
-|---|---|---|
-| 2 | 46% | 40% |
-| 3 | 61% | 55% |
-| 4 | 76% | 71% (risky) |
-| 5 | 90% | 88% (won't route) |
+| | Prototype | First real engine | Now |
+|---|---|---|---|
+| Area, slow corner | 38,600 µm² | 83,900 µm² | 79,900 µm², plus 2,400 once for shared synchronisers |
+| Slowest logic path, no wiring | 4.0 ns | 7.6 ns | 6.4 ns, plus 5.3 ns to read the SRAM, of 16.6 ns |
 
-At this size **3 engines fit comfortably, not 5**. Shrinking the engine to 60,000 µm² would allow 4 (57%).
-The area is a first draft that nobody has optimised yet.
+**3 engines with SERV and its memory: about 59% of the chip, or 66% if clock wiring and timing repair cost as
+much as they did in the UART layout.** Both are estimates. Everything outside the engine is still a prototype
+(±30%), and the engine has not been through layout, so 60 MHz is not proven.
 
 ## Next
 
-1. Shrink the engine: share the shifters, then see which instructions the 85 programs don't need.
-2. One SRAM macro through layout and precheck.
-3. Two engines with shared transducers and CRC, queues and pin routing. Then SERV and the host port.
-4. Decide how fast data (Ethernet, full-speed USB) reaches the engines. SERV is too slow for it.
+1. One engine and its SRAM macro through layout, for a real answer on 60 MHz and macro power.
+2. Three engines with shared transducers, queues and pin routing. Then SERV and the host port.
+3. Decide how fast data (Ethernet, full-speed USB) reaches the engines. SERV is too slow for it.
 
 ## Known issues
 

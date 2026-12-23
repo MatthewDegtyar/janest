@@ -1,0 +1,51 @@
+// The shared synchroniser plus one engine, for the lockstep replay only.
+`default_nettype none
+module lockstep_top (
+    input  wire         clk, rst_n,
+    input  wire         run,
+    input  wire [30:0]  ticks,
+    output wire [7:0]   imem_addr,
+    input  wire [15:0]  ir,
+    input  wire [15:0]  pins,
+    output wire [15:0]  pout, poe,
+    input  wire         cfg_we,
+    input  wire [2:0]   cfg_addr,
+    input  wire [31:0]  cfg_wdata,
+    input  wire         tx_valid,
+    input  wire [31:0]  tx_data,
+    output wire         tx_pop,
+    output wire         rx_push,
+    output wire [31:0]  rx_data,
+    input  wire [7:0]   evt,
+    output wire [7:0]   evt_set, evt_clr,
+    output wire [5:0]   xd_index,
+    input  wire [8:0]   xd_entry,
+    output wire         late, halted,
+    output wire         retire
+);
+    wire [15:0] sync1, sync2;
+    pin_sync sync (.clk(clk), .rst_n(rst_n), .pins(pins), .sync1(sync1), .sync2(sync2));
+    pin_engine engine (
+        .clk(clk), .rst_n(rst_n),
+        .run(run),
+        .ticks(ticks),
+        .imem_addr(imem_addr),
+        .ir(ir),
+        .sync1(sync1), .sync2(sync2),
+        .pout(pout), .poe(poe),
+        .cfg_we(cfg_we),
+        .cfg_addr(cfg_addr),
+        .cfg_wdata(cfg_wdata),
+        .tx_valid(tx_valid),
+        .tx_data(tx_data),
+        .tx_pop(tx_pop),
+        .rx_push(rx_push),
+        .rx_data(rx_data),
+        .evt(evt),
+        .evt_set(evt_set), .evt_clr(evt_clr),
+        .xd_index(xd_index),
+        .xd_entry(xd_entry),
+        .late(late), .halted(halted),
+        .retire(retire)
+    );
+endmodule

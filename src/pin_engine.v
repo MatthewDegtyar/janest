@@ -1,5 +1,5 @@
 // Pin engine: one 16-bit instruction per clock, with deadlines. The instruction set is in docs/ISA.md and
-// sw/pe/sim.py is the reference model; sw/tests/lockstep.py checks this file against it.
+// sw/pe/sim.py is the reference model; sw/tests/lockstep.sh checks this file against it.
 `default_nettype none
 module pin_engine (
     input  wire        clk, rst_n,
@@ -7,7 +7,7 @@ module pin_engine (
     input  wire [30:0] ticks,          // free-running clock count, shared by all engines
     output wire [7:0]  imem_addr,      // address for the next clock (synchronous memory)
     input  wire [15:0] ir,
-    input  wire [15:0] pins,           // raw pins: ui on 7:0, uio on 15:8
+    input  wire [15:0] sync1, sync2,   // pins from pin_sync, now and one clock ago: ui on 7:0, uio on 15:8
     output reg  [15:0] pout, poe,      // uo on 7:0, uio on 15:8
     input  wire        cfg_we,
     input  wire [2:0]  cfg_addr,
@@ -25,7 +25,7 @@ module pin_engine (
     output wire        retire          // an instruction completes this clock
 );
     // --- state ---
-    reg [15:0] x, y, sync0, sync1, sync2;
+    reg [15:0] x, y;
     reg [31:0] osr, isr, crc, crc_poly, crc_init, crc_res;
     reg [5:0]  ocnt, icnt, othr, ithr;
     reg [7:0]  pc, link;
@@ -45,12 +45,8 @@ module pin_engine (
     wire [15:0] now = ticks[{1'b0, pre} +: 16];
     wire        resync = asyn & (sync1[inb] ^ sync2[inb]);
     wire [23:0] half = {1'b0, per[23:1]};
-    wire [23:0] dl0 = resync ? {now, 8'd0} + half : dl;
-    wire [15:0] dist0 = dl0[23:8] - now;
-    wire        early0 = dist0 != 0 & ~dist0[15];
-    wire [23:0] dl1 = timed ? dl0 + per : dl0;
-    wire [15:0] dist1 = dl1[23:8] - now;
-    wire        early1 = dist1 != 0 & ~dist1[15];
+    wire [15:0] dist0 = dl[23:8] - now;
+    wire        early0 = resync ? half[23:8] != 0 : dist0 != 0 & ~dist0[15];
 
     // --- wait and stall ---
     wire wp = sync1[a[11:8]], wq = sync2[a[11:8]];
@@ -122,6 +118,30 @@ module pin_engine (
         default: msrc = {16'd0, pr};
     endcase
     wire [31:0] mval = (a[7] ? rev(msrc) : msrc) ^ {32{a[6]}};
+
+    // --- next deadline: one sum serves period steps, waits, ADV and MOV. Used when the instruction completes ---
+    wire to_dl = is_mov & a[5:3] == 3'd5, dl_add = is_mov & a[5:3] == 3'd7;
+    wire from_now = (is_wait & hit & a[4:3] != 0) | (is_adv & a[11]);
+    wire dl_sync = resync & ~to_dl & ~from_now;            // resync restarts the deadline half a period from now
+    wire step = timed | (is_wait & (~hit | a[4:3] == 2'd3));
+    reg [23:0] dl_inc;
+    always @* begin
+        if (to_dl | dl_add) dl_inc = {mval[15:0], 8'd0};
+        else if (is_adv) dl_inc = {{5{a[10] & ~a[11]}}, a[10:0], 8'd0};
+        else if (step) dl_inc = per;
+        else if (is_wait & a[4:3] == 2'd2) dl_inc = half;
+        else dl_inc = 24'd0;
+    end
+    // A timed MOV to dladd also steps by one period. With a resync on the same clock it only runs if the
+    // period is under 2 clocks (see early0), so half + per then fits in 10 bits.
+    wire extra = dl_add & timed;
+    wire [9:0]  tiny = {1'b0, per[8:0]} + {2'd0, per[8:1]};
+    wire [23:0] dl_more = dl_sync ? (extra ? {14'd0, tiny} : half) : extra ? per : 24'd0;
+    wire [23:0] dl_next = (to_dl ? 24'd0 : from_now | resync ? {now, 8'd0} : dl) + dl_inc + dl_more;
+    // TST expired looks at the deadline after its own step. Worked out on its own to keep the path short.
+    wire [23:0] left = (resync ? half : {dist0, dl[7:0]}) + (timed ? per : 24'd0);
+    wire [15:0] dist1 = left[23:8];
+    wire        early1 = dist1 != 0 & ~dist1[15];
 
     // --- pins: side-set first, then the instruction itself ---
     wire side_en = (is_out | is_in | is_set | is_mov) & a[9];
@@ -234,9 +254,7 @@ module pin_engine (
             {omsb, imsb, asyn, xw2, apull, apush} <= 0;
             othr <= 6'd32; ithr <= 6'd32;
             pout <= 0; poe <= 16'h00ff;
-            sync0 <= 0; sync1 <= 0; sync2 <= 0;
         end else begin
-            sync0 <= pins; sync1 <= sync0; sync2 <= sync1;
             if (cfg_we) case (cfg_addr)
                 3'd0: {omsb, imsb, asyn, xw2, apull, apush, pre, jmpp, sidep, inb, outb} <= cfg_wdata[25:0];
                 3'd1: per <= cfg_wdata[23:0];
@@ -247,13 +265,13 @@ module pin_engine (
                 3'd6: {othr, ithr} <= cfg_wdata[11:0];
                 default: ;
             endcase
-            if (run & ~halted) dl <= dl0;
+            if (retire) dl <= dl_next;
+            else if (run & ~halted & resync) dl <= {now, 8'd0} + half;
             if (!stall) begin
                 pc <= npc;
                 pout <= po2;
                 poe <= oe2;
-                dl <= dl1;
-                if (timed & dist0 != 0) late <= 1'b1;
+                if (timed & ~resync & dist0 != 0) late <= 1'b1;
                 if (bad) halted <= 1'b1;
                 isr <= isr1; icnt <= icnt1;
                 if (push_op | auto_push) begin isr <= 32'd0; icnt <= 6'd0; end
@@ -261,16 +279,8 @@ module pin_engine (
                 if (op == 4'd0 & a[10:8] == 3'd2 & y != 0) y <= y - 16'd1;
                 if (is_call) link <= pc1;
                 if (is_wait) begin
-                    if (~hit) begin f <= 1'b1; dl <= dl0 + per; end
-                    else begin
-                        if (a[5]) f <= 1'b0;
-                        case (a[4:3])
-                            2'd0: ;
-                            2'd1: dl <= {now, 8'd0};
-                            2'd2: dl <= {now, 8'd0} + half;
-                            default: dl <= {now, 8'd0} + per;
-                        endcase
-                    end
+                    if (~hit) f <= 1'b1;
+                    else if (a[5]) f <= 1'b0;
                 end
                 if (xd_out | xd_in) begin xs <= xe_next; held <= xe_hold; mark <= xe_mark; end
                 if (o_take) begin
@@ -290,9 +300,8 @@ module pin_engine (
                     3'd2: begin osr <= mval; ocnt <= 6'd32; end
                     3'd3: ;
                     3'd4: crc <= mval;
-                    3'd5: dl <= {mval[15:0], 8'd0};
                     3'd6: per <= {mval[15:0], 8'd0};
-                    default: dl <= dl1 + {mval[15:0], 8'd0};
+                    default: ;                  // 5 and 7 are the deadline, handled above
                 endcase
                 if (is_ldi) case ({a[11:9], a[8]})
                     4'h0: x <= {8'd0, a[7:0]};
@@ -311,7 +320,6 @@ module pin_engine (
                     4'hf: othr <= a[5:0];
                     default: ;
                 endcase
-                if (is_adv) dl <= a[11] ? {now + {5'd0, a[10:0]}, 8'd0} : dl0 + {{5{a[10]}}, a[10:0], 8'd0};
                 if (is_alu) case (fn)
                     3'd0: x <= x + imm;
                     3'd1: y <= y + imm;

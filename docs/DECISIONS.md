@@ -12,4 +12,6 @@ Newest last. "Owner" is who decided.
 | 6 | 2026-12-23 | Test every protocol on the paper-check list, not a sample | Only count protocols whose program passes a test | **Matthew** |
 | 7 | 2026-12-23 | Use sigrok's protocol decoders as outside judges, fetched separately and not shipped | Written by other people; GPL code stays out of our repo | Claude, default |
 | 8 | 2026-12-23 | A timed-out wait uses up its deadline; autopull; CRC on any output; "stuffed bit next" flag | Found necessary while writing IrDA, Ethernet, J1850 and CAN | Claude, default |
-| 9 | open | Engine count: 3 as it stands, 4 if it can be shrunk | The real engine is 2.2 times the estimate | **Matthew to decide** after the shrink |
+| 9 | 2026-12-23 | Start with 3 engines (replaces the 5 in decision 5) | The real engine is over twice the estimate; 3 fit under the 70% target with SERV and its memory | **Matthew** |
+| 10 | 2026-12-23 | Rebuild the deadline logic around one shared sum, and share the input synchronisers. No change to what programs can do | Smaller and faster; proven identical to the old version | Claude, default |
+| 11 | open | Narrower CRC options, and pin groups starting only at 0, 4, 8 or 12 | Saves area, but takes options away from programs. Not needed for 3 engines | **Matthew to decide**, only if we need the space |

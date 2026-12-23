@@ -13,7 +13,7 @@ def arr(x1,y1,x2,y2,both=True):
     o.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#444" stroke-width="2.5" marker-end="url(#a)"{" marker-start=%surl(#a)%s"%(chr(34),chr(34)) if both else ""}/>')
 L=60
 txt(L,48,"Protocol emulator: planned chip (Option A)",28,700)
-txt(L,76,"The approved plan, not a layout. OUT OF DATE: the first real engine came out over twice this size, so about 3 fit, not 5.",16,400,"#555")
+txt(L,76,"The approved plan, not a layout. OUT OF DATE: the first real engine came out over twice this size, so we are building 3, not 5.",16,400,"#555")
 txt(L,122,"How the parts connect",21,700)
 # connection diagram
 box(L,150,190,300,"ctl","Control",["SERV RISC-V core","2 KB memory","setup and slow","decisions"])

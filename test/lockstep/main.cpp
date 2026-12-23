@@ -1,7 +1,7 @@
 // Replays traces recorded by the simulator into the real RTL and compares every completed instruction,
 // every pin change and every word pushed. Usage: lockstep file...
-#include "Vpin_engine.h"
-#include "Vpin_engine___024root.h"
+#include "Vlockstep_top.h"
+#include "Vlockstep_top___024root.h"
 #include "verilated.h"
 #include <cstdio>
 #include <cstdint>
@@ -12,7 +12,7 @@ static V rd(FILE* f) { uint32_t n; if (fread(&n, 4, 1, f) != 1) return {}; V v(n
 static int run(const char* path) {
     FILE* f = fopen(path, "rb"); if (!f) { printf("FAIL %s: cannot open\n", path); return 1; }
     V mem = rd(f), xt = rd(f), cfg = rd(f), in = rd(f), tx = rd(f), out = rd(f), rx = rd(f), log = rd(f), fin = rd(f); fclose(f);
-    mem.resize(256, 0xf000); Vpin_engine d; auto r = d.rootp; V q; size_t qh = 0, ii = 0, ti = 0, oi = 0, ri = 0, li = 0;
+    mem.resize(256, 0xf000); Vlockstep_top d; auto r = d.rootp; V q; size_t qh = 0, ii = 0, ti = 0, oi = 0, ri = 0, li = 0;
     uint32_t cycles = fin[0]; uint16_t eo = out[0], ee = out[1]; auto lo = [](uint32_t v) { return v & 0xffff; };
     d.rst_n = 0; d.clk = 0; d.run = 0; d.cfg_we = 0; d.evt = 0; d.pins = in[1]; d.ir = 0; d.tx_valid = 0; d.eval(); d.clk = 1; d.eval(); d.clk = 0; d.rst_n = 1; d.eval();
     for (int i = 0; i < 7; i++) { d.cfg_we = 1; d.cfg_addr = i; d.cfg_wdata = cfg[i]; d.eval(); d.clk = 1; d.eval(); d.clk = 0; d.eval(); }
@@ -24,7 +24,7 @@ static int run(const char* path) {
         d.run = 1; d.ticks = t & 0x7fffffff; d.ir = next; d.tx_valid = qh < q.size(); d.tx_data = qh < q.size() ? q[qh] : 0;
         d.eval(); d.xd_entry = xt[d.xd_index]; d.eval();
         if (d.retire) {
-            uint32_t g[6] = {t, r->pin_engine__DOT__pc, uint32_t(r->pin_engine__DOT__x) << 16 | r->pin_engine__DOT__y, r->pin_engine__DOT__osr, r->pin_engine__DOT__isr, r->pin_engine__DOT__crc};
+            uint32_t g[6] = {t, r->lockstep_top__DOT__engine__DOT__pc, uint32_t(r->lockstep_top__DOT__engine__DOT__x) << 16 | r->lockstep_top__DOT__engine__DOT__y, r->lockstep_top__DOT__engine__DOT__osr, r->lockstep_top__DOT__engine__DOT__isr, r->lockstep_top__DOT__engine__DOT__crc};
             if (li + 6 > log.size()) { snprintf(why, 200, "extra instruction at pc %u", g[1]); break; }
             for (int k = 0; k < 6; k++) if (g[k] != log[li + k]) { snprintf(why, 200, "field %d (time pc xy osr isr crc) rtl %08x sim %08x, pc %u", k, g[k], log[li + k], g[1]); break; }
             if (why[0]) break; li += 6; compared++;
