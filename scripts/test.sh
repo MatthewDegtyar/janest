@@ -2,7 +2,7 @@
 # Usage: scripts/test.sh [rtl|gl]. `make` exits 0 even when tests fail, so check results.xml.
 set -euo pipefail
 cd "$(dirname "$0")/.."; . scripts/env.sh
-top=$(./tt/tt_tool.py --print-top-module --pdk "$PDK")
+top=$(python tt/tt_tool.py --print-top-module --pdk "$PDK")
 cd test; rm -f results.xml
 if [ "${1:-rtl}" = gl ]; then
   cp "../runs/wokwi/final/nl/$top.nl.v" gate_level_netlist.v

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs this tool from the LibreLane image, with the project mounted at its own path.
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+exec docker run --rm -v "$root:$root" -w "$PWD" -e HOME=/tmp -e PDK_ROOT -e PDK \
+  ghcr.io/librelane/librelane:3.1.0rc1 "$(basename "$0")" "$@"
