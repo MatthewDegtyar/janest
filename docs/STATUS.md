@@ -51,10 +51,11 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 
 1. One engine and its SRAM macro through layout, for a real answer on 60 MHz and macro power.
 2. Three engines with shared transducers, queues and pin routing. Then SERV and the host port.
-3. Decide how fast data (Ethernet, full-speed USB) reaches the engines. SERV is too slow for it.
+3. Decide on the version 2 design for fast data (`v2/DESIGN.md`, decision 12). Modelled block by block, not built.
 
 ## Known issues
 
 - A full layout takes 29 minutes at 8x4, about 25 of them in Magic DRC. Gate-level tests and
   precheck can start before that step ends, but the scripts don't do this yet.
 - `scripts/setup.sh` has not been tried on a clean machine.
+- The v1 `eth_rx.pasm` works on clean signals only. The study found its clock recovery fails above ±8 ns of jitter; Ethernet requires ±13.5 ns.

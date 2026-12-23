@@ -15,3 +15,4 @@ Newest last. "Owner" is who decided.
 | 9 | 2026-12-23 | Start with 3 engines (replaces the 5 in decision 5) | The real engine is over twice the estimate; 3 fit under the 70% target with SERV and its memory | **Matthew** |
 | 10 | 2026-12-23 | Rebuild the deadline logic around one shared sum, and share the input synchronisers. No change to what programs can do | Smaller and faster; proven identical to the old version | Claude, default |
 | 11 | open | Narrower CRC options, and pin groups starting only at 0, 4, 8 or 12 | Saves area, but takes options away from programs. Not needed for 3 engines | **Matthew to decide**, only if we need the space |
+| 12 | open | Version 2: two autonomous codecs, packet slots in SERV's memory, clock recovery by averaging. See `v2/DESIGN.md` | Answers a ping with no host and leaves 40+ ticks per byte for fast protocols. Costs about 8% of the chip | **Matthew to decide** |
