@@ -1,0 +1,88 @@
+name,kind,min_ns,in,out,bidir,needs,external
+UART 115200,link,8680,1,1,0,shift,
+RS-485 / Modbus RTU,variant,8680,1,2,0,shift crc,transceiver
+MIDI,variant,32000,1,1,0,shift,optocoupler
+DMX512,link,4000,0,2,0,shift,transceiver
+RDM (two-way DMX),variant,4000,1,2,0,shift,transceiver
+LIN,link,50000,1,1,0,shift edge,transceiver
+K-Line ISO 9141,variant,96000,1,1,0,shift,transceiver
+SBUS radio control,variant,10000,1,1,0,shift parity,
+SDI-12 sensors,link,833000,0,1,1,shift parity,level shifter
+IrDA SIR,link,1600,1,1,0,shift deadline,IR transceiver
+ISO 7816 smart card,link,140,0,2,1,shift parity opendrain,level shifter
+AVR UPDI,link,4340,0,0,1,shift parity opendrain,
+SPI modes 0-3 at 10 MHz,link,50,1,3,0,shift,
+Quad SPI flash at 10 MHz,link,50,0,2,4,shift parallel,
+Microwire,link,500,1,3,0,shift,
+SSI encoder,link,500,1,1,0,shift,transceiver
+BiSS-C encoder,link,250,1,1,0,shift crc edge,transceiver
+EnDat 2.2 at 2 MHz,link,250,1,2,0,shift crc,transceiver
+I2S 48 kHz stereo,link,163,1,3,0,shift fractional,audio codec
+TDM8 audio 48 kHz,link,40.7,1,3,0,shift fractional,audio codec
+PDM microphone capture,link,163,1,1,0,shift,
+S/PDIF 48 kHz,link,163,1,1,0,shift transducer fractional,optical or coax driver
+JTAG at 5 MHz,link,100,1,4,0,shift,
+SWD at 5 MHz,link,100,0,1,1,shift parity,
+AVR ISP programming,variant,500,1,3,0,shift,
+PIC ICSP,link,100,0,2,1,shift,programming voltage on some parts
+MSP430 Spy-Bi-Wire,link,500,0,1,1,shift deadline,
+Silicon Labs C2,link,100,0,1,1,shift,
+STM8 SWIM,link,250,0,0,1,deadline edge opendrain,
+MDIO Ethernet management,link,200,0,1,1,shift,
+I2C 100/400 kHz,link,600,0,0,2,shift opendrain edge,pull-ups
+SMBus / PMBus,variant,600,0,0,2,shift opendrain edge crc,pull-ups
+I3C at 12.5 MHz,link,40,0,0,2,shift opendrain parity,
+TM1637 display,link,1000,0,1,1,shift opendrain,pull-ups
+1-Wire,link,1000,0,0,1,deadline opendrain crc,pull-up
+HDMI-CEC,link,400000,0,0,1,deadline opendrain,pull-up
+PS/2 keyboard and mouse,link,30000,0,0,2,shift edge opendrain parity,level shifter
+Apple Desktop Bus,link,35000,0,0,1,deadline opendrain,level shifter
+NES / SNES controller,link,6000,1,2,0,shift,level shifter
+N64 / GameCube controller,link,1000,0,0,1,deadline opendrain,
+Commodore IEC bus,link,20000,0,1,3,edge opendrain,level shifter
+Wiegand card reader,link,20000,2,0,0,edge parity,level shifter
+DHT11 / DHT22 sensor,link,26000,0,0,1,deadline edge opendrain,pull-up
+HX711 load cell,link,200,1,1,0,shift,
+Ultrasonic HC-SR04,link,10000,1,1,0,deadline edge,level shifter
+Quadrature encoder,link,500,3,0,0,edge,
+Servo PWM,link,1000,0,1,0,deadline,
+RC PPM,link,1000,1,1,0,deadline edge,
+DShot600 motor control,link,416,0,1,0,deadline crc,
+Step / direction motor control,link,1000,0,3,0,deadline,
+WS2812 LEDs,link,400,0,1,0,deadline,level shifter
+APA102 LEDs,variant,50,0,2,0,shift,level shifter
+HUB75 LED panel at 10 MHz,link,50,0,13,0,shift parallel,level shifter
+HD44780 character LCD,link,230,0,7,0,parallel deadline,
+8080-style parallel LCD,link,66,0,12,0,parallel,
+Centronics printer port,link,500,3,9,0,parallel edge,level shifter
+VGA 320x480 1-bit,link,79.4,0,5,0,shift deadline fractional,resistors
+CAN 2.0 at 1 Mbit/s,link,1000,1,1,0,shift transducer crc edge mismatch,transceiver
+CAN FD at 5 Mbit/s,link,200,1,1,0,shift transducer crc edge mismatch,transceiver
+SENT sensor bus,link,3000,1,0,0,edge crc,level shifter
+SAE J1850 VPW,link,64000,1,1,0,deadline edge crc mismatch,transceiver
+SAE J1850 PWM,link,8000,1,1,0,deadline edge crc mismatch,transceiver
+FlexRay at 10 Mbit/s,link,100,1,2,0,shift crc edge clocksync,transceiver
+ARINC 429,link,5000,2,2,0,shift parity,line driver
+MIL-STD-1553,link,500,2,3,0,shift transducer parity,transceiver
+HDLC at 1 Mbit/s,link,500,2,2,0,shift transducer crc,
+LocalTalk,link,2170,1,2,0,shift transducer crc,transceiver
+DALI lighting,link,416000,1,1,0,transducer deadline,bus interface
+DCC model railway,link,58000,0,1,0,deadline,booster
+LocoNet,link,60000,1,1,0,shift mismatch,bus interface
+IR remote NEC,link,8800,1,1,0,deadline edge,IR LED and receiver
+IR remote RC-5,link,8800,1,1,0,deadline edge transducer,IR LED and receiver
+433 MHz OOK remote,link,100000,1,1,0,deadline edge,radio module
+IRIG-B time code,link,2000000,1,1,0,deadline edge,
+DCF77 radio clock,link,100000000,1,0,0,edge parity,radio receiver
+Floppy disk MFM 250 kbit/s,link,1000,4,8,0,deadline edge transducer crc,level shifter
+SD card 1-bit at 10 MHz,link,50,0,1,2,shift crc,pull-ups
+SD card 4-bit at 10 MHz,link,50,0,1,5,shift crc crc4x parallel,pull-ups
+USB Power Delivery,link,1667,1,1,0,transducer crc code4b5b,1.1 V line interface
+USB low speed,link,667,0,0,2,shift transducer crc edge,resistors
+USB full speed,link,83.3,0,0,2,shift transducer crc edge,resistors
+10BASE-T Ethernet,link,50,1,2,0,shift transducer crc edge,line interface and accurate clock
+RMII 100 Mbit Ethernet,link,20,4,3,0,parallel crc,PHY
+SD card high speed,link,20,0,1,5,shift crc,
+LPC bus 33 MHz,link,15,0,2,4,parallel,
+GPIB / IEEE-488,link,500,0,0,16,parallel opendrain,transceiver
+IDE / ATA PIO 0,link,165,2,8,16,parallel,level shifter
