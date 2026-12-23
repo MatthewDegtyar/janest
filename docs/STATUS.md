@@ -47,6 +47,18 @@ The local precheck uses KLayout 0.30.14 and Magic 8.3.706, which differ from the
 much as they did in the UART layout.** Both are estimates. Everything outside the engine is still a prototype
 (±30%), and the engine has not been through layout, so 60 MHz is not proven.
 
+## Trial layout: one engine with its SRAM (`layout/engine1`)
+
+| Check | Result | Evidence level |
+|---|---|---|
+| Three programs on the final netlist, pins compared with the simulator | 3 of 3 pass (no wire delays) | Gate-level |
+| Routing on a 637 x 711 µm tile, 45% full | 0 violations | Layout |
+| Layout matches the netlist (LVS), antennas | Match, 0 antenna violations | Layout |
+| **60 MHz** | **Fails at the slow corner: 3.55 ns too slow, 324 paths.** Passes at typical (+4.17 ns). One hold violation of 0.05 ns at the fast corner | Layout timing analysis |
+| SRAM power | OpenROAD's power check reports the grid as not connected at the memory. LVS matches. **Not settled** | Layout |
+| Same design on an 854 x 314 µm tile, 77% full | **Cannot be wired**: stuck near 11,000 violations | Layout |
+| KLayout DRC and precheck | **Not run** | Not tested |
+
 ## Next
 
 1. One engine and its SRAM macro through layout, for a real answer on 60 MHz and macro power.
