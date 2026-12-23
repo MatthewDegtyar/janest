@@ -28,6 +28,8 @@ The local precheck uses KLayout 0.30.14 and Magic 8.3.706, which differ from the
 |---|---|---|
 | Protocol tests (`sw/tests/run.py`) | 91 of 91 pass | Simulated, Python model |
 | Same runs replayed in the Verilog engine (`sw/tests/lockstep.sh`) | 142 of 142 traces match, 2.9 million instructions | Simulated, RTL |
+| Random programs replayed the same way | 450 of 450 match | Simulated, RTL |
+| Planted bugs in the Verilog | 17 of 17 caught by the random programs; the protocol runs alone missed 5 | Simulated, RTL |
 | DCF77 (2 more traces) | **Not replayed**, too slow | Python model only |
 | Distinct protocols with a passing program | 71 (79 with variants), see `protocols/MATRIX.md` | Simulated |
 | Whole chip: several engines, shared units, real queues, host port, SERV | **Not built** | Not tested |

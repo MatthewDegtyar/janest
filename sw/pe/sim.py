@@ -123,7 +123,7 @@ class Engine:
             if k == 0: s.evt[1] |= b
             elif k != 2: s.evt[2] |= b
         elif op > 11: s.halted = 1
-        if s.apush and s.icnt >= s.ithr: s._push(t)
+        if s.apush and s.icnt >= s.ithr and not (op == 10 and a >> 10 & 1): s._push(t)   # one push per clock
         s.pc = npc; s.retired += 1
         return 0
 
@@ -159,9 +159,8 @@ class Engine:
             if not e >> 2 & 1: return
             n = 1; v = e >> 3 & 1
         else: v = (pr, 0, s.x, s.y, 0, s.f, s.par, s.now)[d] & ((1 << n) - 1)
-        if d in (0, 4):
-            s.par ^= bin(v).count("1") & 1
-            if a >> 10 & 1: s._crcbit(v & 1)
+        if d in (0, 4): s.par ^= bin(v).count("1") & 1
+        if a >> 10 & 1: s._crcbit(v & 1)
         s.isr = ((s.isr << n) | v if s.imsb else (s.isr >> n) | v << (32 - n)) & M32; s.icnt = min(32, s.icnt + n)
     def _ldi(s, a):
         d, hi, v = a >> 9 & 7, a >> 8 & 1, a & 255
