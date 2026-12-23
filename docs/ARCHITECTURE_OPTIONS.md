@@ -1,4 +1,4 @@
-# Architecture options (awaiting decision)
+# Architecture options (Option A approved 2026-12-23)
 
 Status: proposal. Nothing here is built. Only the UART transmitter exists in RTL.
 
