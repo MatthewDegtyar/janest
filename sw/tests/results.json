@@ -1,0 +1,821 @@
+[
+ {
+  "name": "UART 115200",
+  "role": "transmit",
+  "judge": "sigrok:uart",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 8
+ },
+ {
+  "name": "UART 115200",
+  "role": "receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 8
+ },
+ {
+  "name": "UART 115200",
+  "role": "receive, bad stop bit and noise",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 8
+ },
+ {
+  "name": "SPI modes 0-3 at 10 MHz",
+  "role": "controller",
+  "judge": "sigrok:spi",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "SPI modes 0-3 at 10 MHz",
+  "role": "target, 4 MHz",
+  "judge": "sigrok:spi",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 12
+ },
+ {
+  "name": "I2C 100/400 kHz",
+  "role": "controller, with clock stretching",
+  "judge": "sigrok:i2c",
+  "note": "",
+  "ok": false,
+  "err": "AssertionError: clock low 246 or set-up 226 too short at 46422 (p_tier1.py:135)",
+  "words": 33
+ },
+ {
+  "name": "I2C 100/400 kHz",
+  "role": "target",
+  "judge": "sigrok:i2c",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 63
+ },
+ {
+  "name": "CAN 2.0 at 1 Mbit/s",
+  "role": "send and receive, two nodes",
+  "judge": "sigrok:can",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 61
+ },
+ {
+  "name": "CAN 2.0 at 1 Mbit/s",
+  "role": "receive: clock 0.5% off, corrupt frame, stuffing error",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 61
+ },
+ {
+  "name": "CAN 2.0 at 1 Mbit/s",
+  "role": "send: loses arbitration, no acknowledge",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 47
+ },
+ {
+  "name": "CAN FD at 5 Mbit/s",
+  "role": "send",
+  "judge": "sigrok:can",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 43
+ },
+ {
+  "name": "HDLC at 1 Mbit/s",
+  "role": "send and receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 33
+ },
+ {
+  "name": "LocalTalk",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 55
+ },
+ {
+  "name": "DALI lighting",
+  "role": "controller, with answer",
+  "judge": "sigrok:dali",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 14
+ },
+ {
+  "name": "MIL-STD-1553",
+  "role": "send and receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 39
+ },
+ {
+  "name": "USB low speed",
+  "role": "packets, send and receive",
+  "judge": "sigrok:usb_packet",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 33
+ },
+ {
+  "name": "USB full speed",
+  "role": "packets, send and receive",
+  "judge": "sigrok:usb_packet",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 33
+ },
+ {
+  "name": "USB full speed",
+  "role": "receive, clock 0.25% off, and a corrupt packet",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 17
+ },
+ {
+  "name": "10BASE-T Ethernet",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 28
+ },
+ {
+  "name": "10BASE-T Ethernet",
+  "role": "receive raw bits, clock 0.02% off",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "SD card 1-bit at 10 MHz",
+  "role": "host, command and block read",
+  "judge": "sigrok:sdcard_sd",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 61
+ },
+ {
+  "name": "SD card 4-bit at 10 MHz",
+  "role": "host, block read (data CRCs checked by the host)",
+  "judge": "sigrok:sdcard_sd",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 61
+ },
+ {
+  "name": "Floppy disk MFM 250 kbit/s",
+  "role": "write and read back",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 52
+ },
+ {
+  "name": "USB Power Delivery",
+  "role": "send",
+  "judge": "sigrok:usb_power_delivery",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 37
+ },
+ {
+  "name": "SAE J1850 VPW",
+  "role": "send with CRC",
+  "judge": "sigrok:sae_j1850_vpw",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 29
+ },
+ {
+  "name": "SAE J1850 PWM",
+  "role": "send with CRC",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 32
+ },
+ {
+  "name": "SENT sensor bus",
+  "role": "receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 10
+ },
+ {
+  "name": "ARINC 429",
+  "role": "send and receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 23
+ },
+ {
+  "name": "DCC model railway",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 15
+ },
+ {
+  "name": "FlexRay at 10 Mbit/s",
+  "role": "PARTIAL: one frame sent; no network time synchronisation",
+  "judge": "sigrok:flexray",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 12
+ },
+ {
+  "name": "Quad SPI flash at 10 MHz",
+  "role": "controller, read",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 24
+ },
+ {
+  "name": "AVR ISP programming",
+  "role": "programmer",
+  "judge": "sigrok:avr_isp",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "APA102 LEDs",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "Microwire",
+  "role": "controller",
+  "judge": "sigrok:microwire",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 17
+ },
+ {
+  "name": "SSI encoder",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "BiSS-C encoder",
+  "role": "controller, with line delay",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 25
+ },
+ {
+  "name": "EnDat 2.2 at 2 MHz",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 30
+ },
+ {
+  "name": "I2S 48 kHz stereo",
+  "role": "controller, both directions",
+  "judge": "sigrok:i2s",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "I2S 48 kHz stereo",
+  "role": "receiver",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 6
+ },
+ {
+  "name": "S/PDIF 48 kHz",
+  "role": "send",
+  "judge": "sigrok:spdif",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 15
+ },
+ {
+  "name": "PDM microphone capture",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 4
+ },
+ {
+  "name": "JTAG at 5 MHz",
+  "role": "controller",
+  "judge": "sigrok:jtag",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 8
+ },
+ {
+  "name": "SWD at 5 MHz",
+  "role": "host, read and write",
+  "judge": "sigrok:swd",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 62
+ },
+ {
+  "name": "MDIO Ethernet management",
+  "role": "controller",
+  "judge": "sigrok:mdio",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 27
+ },
+ {
+  "name": "PIC ICSP",
+  "role": "programmer, 2.5 MHz",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 23
+ },
+ {
+  "name": "Silicon Labs C2",
+  "role": "programmer",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 27
+ },
+ {
+  "name": "MSP430 Spy-Bi-Wire",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 16
+ },
+ {
+  "name": "SMBus / PMBus",
+  "role": "controller, with packet error code",
+  "judge": "sigrok:i2c",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 33
+ },
+ {
+  "name": "TM1637 display",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 25
+ },
+ {
+  "name": "1-Wire",
+  "role": "controller, standard speed",
+  "judge": "sigrok:onewire_link",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 37
+ },
+ {
+  "name": "HDMI-CEC",
+  "role": "initiator",
+  "judge": "sigrok:cec",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 34
+ },
+ {
+  "name": "PS/2 keyboard and mouse",
+  "role": "device",
+  "judge": "sigrok:ps2",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 41
+ },
+ {
+  "name": "PS/2 keyboard and mouse",
+  "role": "host",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 32
+ },
+ {
+  "name": "Apple Desktop Bus",
+  "role": "host",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 46
+ },
+ {
+  "name": "NES / SNES controller",
+  "role": "console",
+  "judge": "sigrok:nes_gamepad",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 11
+ },
+ {
+  "name": "N64 / GameCube controller",
+  "role": "console",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 23
+ },
+ {
+  "name": "Commodore IEC bus",
+  "role": "talker",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 30
+ },
+ {
+  "name": "Wiegand card reader",
+  "role": "receive",
+  "judge": "sigrok:wiegand",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "DHT11 / DHT22 sensor",
+  "role": "controller",
+  "judge": "sigrok:am230x",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 18
+ },
+ {
+  "name": "HX711 load cell",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 12
+ },
+ {
+  "name": "Ultrasonic HC-SR04",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 12
+ },
+ {
+  "name": "Quadrature encoder",
+  "role": "receive, 2 MHz edges",
+  "judge": "sigrok:graycode",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 44
+ },
+ {
+  "name": "Servo PWM",
+  "role": "send",
+  "judge": "sigrok:pwm",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 15
+ },
+ {
+  "name": "RC PPM",
+  "role": "send and receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 12
+ },
+ {
+  "name": "DShot600 motor control",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 15
+ },
+ {
+  "name": "Step / direction motor control",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 11
+ },
+ {
+  "name": "WS2812 LEDs",
+  "role": "send",
+  "judge": "sigrok:rgb_led_ws281x",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 12
+ },
+ {
+  "name": "HUB75 LED panel at 10 MHz",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 21
+ },
+ {
+  "name": "HD44780 character LCD",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 15
+ },
+ {
+  "name": "8080-style parallel LCD",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 10
+ },
+ {
+  "name": "Centronics printer port",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 10
+ },
+ {
+  "name": "IR remote NEC",
+  "role": "send and receive",
+  "judge": "sigrok:ir_nec",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 28
+ },
+ {
+  "name": "IR remote RC-5",
+  "role": "send",
+  "judge": "sigrok:ir_rc5",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 22
+ },
+ {
+  "name": "433 MHz OOK remote",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 20
+ },
+ {
+  "name": "IRIG-B time code",
+  "role": "send",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 29
+ },
+ {
+  "name": "DCF77 radio clock",
+  "role": "receive, and send as a test source",
+  "judge": "sigrok:dcf77",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 21
+ },
+ {
+  "name": "STM8 SWIM",
+  "role": "programmer, read and write",
+  "judge": "sigrok:swim",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 79
+ },
+ {
+  "name": "VGA 320x480 1-bit",
+  "role": "send one frame",
+  "judge": "own",
+  "note": "line rate is 0.02% off: periods are stored to 1/256 clock",
+  "ok": true,
+  "err": null,
+  "words": 35
+ },
+ {
+  "name": "RS-485 / Modbus RTU",
+  "role": "client: send with CRC",
+  "judge": "sigrok:modbus",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 23
+ },
+ {
+  "name": "MIDI",
+  "role": "send and receive",
+  "judge": "sigrok:midi",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 8
+ },
+ {
+  "name": "DMX512",
+  "role": "controller",
+  "judge": "sigrok:dmx512",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 32
+ },
+ {
+  "name": "RDM (two-way DMX)",
+  "role": "controller",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 32
+ },
+ {
+  "name": "LIN",
+  "role": "controller",
+  "judge": "sigrok:lin",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 31
+ },
+ {
+  "name": "LIN",
+  "role": "responder, measures the sender's speed",
+  "judge": "sigrok:uart",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 42
+ },
+ {
+  "name": "K-Line ISO 9141",
+  "role": "tester: fast wake-up, request, reply",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 31
+ },
+ {
+  "name": "SBUS radio control",
+  "role": "send",
+  "judge": "sigrok:sbus_futaba",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 10
+ },
+ {
+  "name": "SDI-12 sensors",
+  "role": "recorder",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 32
+ },
+ {
+  "name": "IrDA SIR",
+  "role": "send and receive",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 13
+ },
+ {
+  "name": "ISO 7816 smart card",
+  "role": "reader (T=0), with card clock",
+  "judge": "own",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 25
+ },
+ {
+  "name": "AVR UPDI",
+  "role": "programmer",
+  "judge": "sigrok:uart",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 33
+ },
+ {
+  "name": "LocoNet",
+  "role": "send, stops on collision",
+  "judge": "sigrok:uart",
+  "note": "",
+  "ok": true,
+  "err": null,
+  "words": 33
+ }
+]
