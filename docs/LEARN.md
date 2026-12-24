@@ -75,3 +75,21 @@ new engines disagree. If it finds none, they are identical. It can't say whether
 3. Why is a decoder written by someone else better evidence than our own model?
 4. Why does CAN need to read back the pin it is driving?
 5. The Verilog matches the simulator exactly. Why doesn't that prove the protocol is right?
+
+## Proving the chip's shared parts (`test/formal/chip.sh`)
+
+A test tries some cases. A proof covers every case: the tool searches for any sequence of inputs that breaks a rule, and shows
+that none exists. We use it where blocks compete for something shared:
+
+- **Queues:** each word comes out once, in order.
+- **Control memory:** SERV's registers go first, then its programs, then the host. Nobody is told "done" when it wasn't.
+- **Commands:** each one runs exactly once, and the host goes first.
+- **Pins:** a pin only follows its owner, an unowned pin is let go, and an open-drain pin is never driven high.
+
+The engines are replaced by blocks that may do anything, so the pin rules hold even for a broken program.
+
+It found a real bug. The bit counter was only cleared after select had been high for two clocks, so a one-clock pulse on select
+could run a command twice. The tests missed it because our test host never does that.
+
+1. Why do we also plant bugs and check that the proof fails?
+2. What does the host have to promise for these proofs to hold?

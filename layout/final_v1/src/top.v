@@ -3,7 +3,9 @@
 // pin routing, a host SPI port, and the SERV processor with 2 KB of memory.
 //
 // Host port: ui5 = clock, ui6 = select (low), ui7 = data in, uo7 = data out while selected. 40 bits per select, highest first:
-// a command byte {op[2:0], engine[1:0], index[2:0]} and a data word. SERV issues the same commands by writing data to 0x40000000 + 4 * command.
+// a command byte {op[2:0], engine[1:0], index[2:0]} and a data word.
+// The host must keep select high for at least 16 chip clocks between commands; every command is finished 12 clocks after select rises (proven).
+// SERV issues the same commands by writing data to 0x40000000 + 4 * command.
 //   op 0 program word {addr[23:16], word[15:0]}        op 1 engine setting [index]        op 2 table [index] entry {addr[14:9], entry[8:0]}
 //   op 3 send a word to the engine                     op 5 drop the engine's oldest received word
 //   op 4 chip register [index]: 0 run bits {serv, engines[2:0]}, 1 pin owners (2 bits a pin, 3 = nobody), 2 {table owners[19:16], open drain[15:0]},
@@ -21,8 +23,9 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
         if (!rst_n) begin ck <= 0; cs <= 3'b111; di <= 0; sh <= 0; so <= 0; cnt <= 0; hpend <= 0; end
         else begin
             ck <= {ck[1:0], ui_in[5]}; cs <= {cs[1:0], ui_in[6]}; di <= {di[1:0], ui_in[7]};
-            if (~cs[1] & up) begin sh <= {sh[38:0], di[1]}; cnt <= cnt + 6'd1; end
-            if (cs[1] & cs[2]) begin so <= hread; cnt <= 0; end else if (down) so <= so << 1;
+            if (cs[1]) cnt <= 0; else if (up & cnt != 6'd41) cnt <= cnt + 6'd1;  // stops at 41, so a transfer that is too long never counts
+            if (~cs[1] & up) sh <= {sh[38:0], di[1]};
+            if (cs[1] & cs[2]) so <= hread; else if (down) so <= so << 1;
             if (cs[1] & ~cs[2] & cnt == 6'd40) hpend <= 1'b1;             // only whole commands count
             else if (st == 2'd3 & ~src) hpend <= 1'b0;
         end
