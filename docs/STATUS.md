@@ -95,7 +95,10 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `small5`: the rebuilt table read, measured wire loads, 4.5 ns repair margin | Wired, 0 routing violations, LVS matches, no hold violations. **Misses 60 MHz at the slow corner by 0.056 ns** (3 paths, instruction to CRC register, none through the table). Typical +6.17 ns, fast +9.73 ns. 298 slew, 46 capacitance and 3 fanout violations at the slow corner | Layout, extracted wires |
 | `small5` checks | Precheck with KLayout DRC passes (local, not Tiny Tapeout's own system); all four memories have power and the sabotaged copy fails; planted wiring bugs 9 of 9 caught (RTL) | Layout, and simulated RTL |
 | Chip tests on `small5`'s final netlist, 2 random starting states | 6 of 6 pass, no wire delays | Gate-level |
-| `small6`: `small5` with 5.5 ns margin and 40% slew and capacitance headroom in repair (was 20%) | **Running, no result yet** | Not tested |
+| `small6`: `small5` with 5.5 ns margin and 40% slew and capacitance headroom in repair (was 20%) | Wired, 0 routing violations. **Worse: misses 60 MHz at the slow corner by 1.88 ns** (120 paths) and has 36 hold violations at the fast corner (worst 0.104 ns). 187 slew and 24 capacitance violations at the slow corner | Layout, extracted wires |
+| Cause | Wire detours. One net with its ends 470 µm apart was wired with about 1,800 µm and cost 5.2 ns. LibreLane holds back 30% of the wiring space by default (`GRT_ADJUSTMENT`), so the coarse plan sees crowding that it then detours around | Measured |
+| Coarse wiring plan with 20% held back, same placements | No crowding (0 overflows). Planned slow corner: `small6` from -1.06 to +0.12 ns, `small5` from -2.29 to -0.16 ns. Planned numbers have not predicted finished wiring closely | Layout, wiring plan |
+| `small7`: `small6`'s placement, wired with 20% held back | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next
