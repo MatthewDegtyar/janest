@@ -30,6 +30,14 @@ module pin_engine (
     reg [5:0]  ocnt, icnt, othr, ithr;
     reg [7:0]  pc, link, fpc;          // fpc = address of the word now on imem_data
     reg [15:0] ir; reg live;             // instruction running now, and whether it is real
+    // The bit count of an IN or OUT, worked out while the instruction is fetched: n (1 for the transducer), 32 - n, and a mask of the
+    // low n bits. They always match ir (test/formal/predecode.sh), and spare the shift paths the decoding.
+    function [43:0] shape(input [7:0] w); reg [5:0] k; begin k = w[7:5] == 3'd4 ? 6'd1 : {w[4:0] == 0, w[4:0]}; shape = {k, 6'd32 - k, 32'hffffffff >> (6'd32 - k)}; end endfunction
+`ifdef PREDECODE_COMB
+    wire [5:0] bn, bn32; wire [31:0] bmask; assign {bn, bn32, bmask} = shape(ir[7:0]);
+`else
+    reg [5:0] bn, bn32; reg [31:0] bmask;
+`endif
     reg [23:0] dl, per;                // 16.8 fixed point
     reg [3:0]  outb, inb, sidep, jmpp, pre, xs;
     reg        omsb, imsb, asyn, xw2, apull, apush, par, f, mark, held, mism;
@@ -69,7 +77,6 @@ module pin_engine (
     function [31:0] rev(input [31:0] v); integer i; for (i = 0; i < 32; i = i + 1) rev[i] = v[31 - i]; endfunction
     wire [15:0] pr  = ror(sync1, inb);
     wire [5:0]  n   = {a[4:0] == 0, a[4:0]};
-    wire [31:0] nmask = 32'hffffffff >> (6'd32 - n);
     wire        obit = omsb ? osr[31] : osr[0];
 
     // --- transducer: used by OUT xd and IN xd ---
@@ -84,10 +91,9 @@ module pin_engine (
 
     // --- OUT ---
     wire        o_take = is_out & ~(xd_out & xe_o[1]);
-    wire [5:0]  on = xd_out ? 6'd1 : n;
-    wire [31:0] oval = xd_out ? {31'd0, obit} : omsb ? osr >> (6'd32 - n) : osr & nmask;
-    wire [31:0] osr_sh = omsb ? osr << on : osr >> on;
-    wire [5:0]  ocnt_sh = ocnt > on ? ocnt - on : 6'd0;
+    wire [31:0] oval = omsb ? osr >> bn32 : osr & bmask;
+    wire [31:0] osr_sh = omsb ? osr << bn : osr >> bn;
+    wire [5:0]  ocnt_sh = ocnt > bn ? ocnt - bn : 6'd0;
     wire        refill = o_take & apull & ocnt_sh == 0 & tx_valid;
 
     // --- IN ---
@@ -103,10 +109,9 @@ module pin_engine (
         default: isrc = 32'd0;
     endcase
     wire        i_take = is_in & ~(xd_in & ~xe_i[2]);
-    wire [5:0]  in_n = xd_in ? 6'd1 : n;
-    wire [31:0] ival = isrc & (xd_in ? 32'd1 : nmask);
-    wire [31:0] isr_sh = imsb ? (isr << in_n) | ival : (isr >> in_n) | (ival << (6'd32 - in_n));
-    wire [6:0]  icnt_add = icnt + in_n;
+    wire [31:0] ival = isrc & bmask;
+    wire [31:0] isr_sh = imsb ? (isr << bn) | ival : (isr >> bn) | (ival << bn32);
+    wire [6:0]  icnt_add = icnt + bn;
     wire [5:0]  icnt_sh = icnt_add > 7'd32 ? 6'd32 : icnt_add[5:0];
 
     // --- MOV ---
@@ -158,7 +163,7 @@ module pin_engine (
         gmask = 16'd0;
         gval = 16'd0;
         if (is_out & ~xd_out) begin
-            gmask = rol(n[5] | n[4] ? 16'hffff : nmask[15:0], outb);
+            gmask = rol(bmask[15:0], outb);
             gval = rol(oval[15:0], outb) & gmask;
             if (a[7:5] == 3'd0) po2 = (po1 & ~gmask) | gval;
             if (a[7:5] == 3'd1) oe2 = (poe & ~gmask) | gval;
@@ -264,10 +269,16 @@ module pin_engine (
             othr <= 6'd32; ithr <= 6'd32;
             pout <= 0; poe <= 16'h00ff;
             {ir, live, fpc} <= 0;
+`ifndef PREDECODE_COMB
+            {bn, bn32, bmask} <= shape(8'd0);
+`endif
         end else begin
             fpc <= imem_addr;
             if (!run) live <= 1'b0;
             else if (!hold) begin ir <= imem_data; pc <= fpc; live <= ~wrong; end
+`ifndef PREDECODE_COMB
+            if (run & ~hold) {bn, bn32, bmask} <= shape(imem_data[7:0]);
+`endif
             if (cfg_we) case (cfg_addr)
                 3'd0: {omsb, imsb, asyn, xw2, apull, apush, pre, jmpp, sidep, inb, outb} <= cfg_wdata[25:0];
                 3'd1: per <= cfg_wdata[23:0];
@@ -365,5 +376,8 @@ module pin_engine (
                 end
             end
         end
+`ifdef PREDECODE_CHECK
+    always @* assert ({bn, bn32, bmask} == shape(ir[7:0]));
+`endif
 endmodule
 `default_nettype wire

@@ -49,6 +49,8 @@ A tiny processor whose only job is moving pins at exact times. It runs one instr
   changes the code: the same hardware does USB, CAN and Ethernet line codes.
   The engine knows its state at the start of a clock but the pins arrive later, so the table hands over all four answers for that
   state and the pins just pick one. Before, the pins had to travel to the table and back, which was too slow for 60 MHz.
+- **Early decoding.** An instruction like "send 5 bits" needs a mask and shift amounts. The engine works these out while the
+  instruction is arriving from memory, one clock before it runs, so the running clock only has to move data.
 - **CRC unit.** A checksum fed one bit at a time. The polynomial is a register, so it fits any protocol.
 
 - **Input synchronisers (`src/pin_sync.v`).** Outside signals can change at any moment, even mid-clock. Passing

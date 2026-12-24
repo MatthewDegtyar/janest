@@ -106,6 +106,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `main`: rebuild from scratch with these settings as the defaults | Wired, 0 routing violations, no hold violations. **Misses 60 MHz at the slow corner by 0.045 ns** (8 paths, instruction to ISR). `GRT_ADJUSTMENT` also steers placement: `small7` was placed with 30% and wired with 20%, so the cells landed differently here. The margin is thin enough for placement alone to decide it | Layout, extracted wires |
 | Coarse plan on `main`'s placement, 10% held back | Slow corner +1.20 ns, against -0.51 ns with 20% | Layout, wiring plan |
 | `adj10`: from scratch with 10% held back | **Running, no result yet** | Not tested |
+| Bit counts worked out at fetch | Engine proven identical to the version before (`same.sh` with `PREDECODE_COMB`), stored counts proven always right (`test/formal/predecode.sh`), 2 planted bugs caught. 91 protocol tests pass, 592 traces match, 3 chip tests pass | Formal and simulated, RTL |
+| Same, after synthesis | Slowest instruction path at the slow corner improves by over 1.2 ns, 7,900 µm² more cells. Not laid out yet | Synthesis |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, formal on queues, arbitration and pin control, voltage drop | Not tested |
 
 ## Next
