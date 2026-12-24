@@ -58,6 +58,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | **60 MHz, built for speed** (`DELAY 4`, 3 ns repair margin) | **Fails at the slow corner: 1.56 ns too slow (about 55 MHz), 275 paths.** Typical +5.3 ns, no hold violations, routing clean, LVS matches, 201,496 µm², 52% full | Layout timing analysis |
 | Where the slow paths start | All 275 and all 320 (size version, margin run) start at the program memory's output | Layout timing analysis |
 | Pipeline step (decision 14), now in the hardware and simulator | 91 of 91 protocol tests pass after reworking `usb_tx`, `eth_rx`, `sd_cmd` and `vga`; `clkgen` now sets its first deadline. 592 traces match the hardware. **The layout rows above are from before this change** | Simulated, RTL |
+| **60 MHz with the pipeline step**, 3 ns repair margin | **Still fails at the slow corner: 1.13 ns too slow built for size (180,903 µm², 47% full), 0.99 ns built for speed (199,805 µm², 51% full).** Typical +5.4 ns, no hold violations, routing clean, LVS matches. No failing path starts at the memory any more. Repair met its 3 ns margin on estimated wires; real wires then cost about 4 ns | Layout timing analysis |
+| Three programs on both of those final netlists | 3 of 3 pass on each (no wire delays) | Gate-level |
 | v2 engine model (`docs/v2/model`) | Still built on the engine without the pipeline step; `prove_same.sh` no longer applies until it is updated | Not tested |
 | SRAM power | OpenROAD's power check reports the grid as not connected at the memory. LVS matches. **Not settled** | Layout |
 | Same design on an 854 x 314 µm tile, 77% full | **Cannot be wired**: stuck near 11,000 violations | Layout |
