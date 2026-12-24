@@ -103,7 +103,9 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Precheck with KLayout DRC on `small7` | Passes (run locally, not Tiny Tapeout's own system) | Layout |
 | Power check on `small7` | All four memories connected; the sabotaged copy fails as it should | Layout |
 | Left over on `small7` | At the slow corner 62 slew violations, 1 capacitance violation (22% over) and 11 fanout violations. The worst slews, up to 2.4 times the limit, are memory write-data pins: outside the range of the memory's timing model, but with over 10 ns to spare | Layout, extracted wires |
-| Rebuild from scratch with these settings as the defaults (`build.sh main`) | **Running, no result yet** | Not tested |
+| `main`: rebuild from scratch with these settings as the defaults | Wired, 0 routing violations, no hold violations. **Misses 60 MHz at the slow corner by 0.045 ns** (8 paths, instruction to ISR). `GRT_ADJUSTMENT` also steers placement: `small7` was placed with 30% and wired with 20%, so the cells landed differently here. The margin is thin enough for placement alone to decide it | Layout, extracted wires |
+| Coarse plan on `main`'s placement, 10% held back | Slow corner +1.20 ns, against -0.51 ns with 20% | Layout, wiring plan |
+| `adj10`: from scratch with 10% held back | **Running, no result yet** | Not tested |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, formal on queues, arbitration and pin control, voltage drop | Not tested |
 
 ## Next
