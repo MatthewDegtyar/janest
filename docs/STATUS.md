@@ -82,7 +82,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Fourth attempt, 4.5 ns repair margin | **Failed: too crowded to wire.** Placed and timing-repaired (65% full with memories), but the coarse wiring plan needs 102% of Metal3 and 91% of Metal2, with 25,265 overflows; detailed wiring then stopped on `net648`. The placer had also reported that it could not reach a routable density. Typical corner 6.23 ns to spare on planned wires; slow corner not measured after repair | Layout, not finished |
 | Speed version, looser placement (60%), wiring plan only | Still too crowded: Metal3 102%, 22,882 overflows | Layout, wiring plan |
 | Size version, 72% / 60% placement, wiring plan only | Metal3 73% / 78%, 286 / 332 overflows with 15 cleanup passes in place of 50; 58% full; typical corner 7.8 / 7.5 ns to spare on planned wires, slow corner not measured | Layout, wiring plan |
-| Size version, 72%, full layout | **Running, no result yet** | Not tested |
+| **Size version, 72%, full layout (`small1`, 4.5 ns repair margin)** | **Wired, 0 routing violations; LVS matches; no hold violations; 58% full. Misses 60 MHz at the slow corner by 2.08 ns** (195 paths, all inside the engines, most from the input pin registers to the receive word and ISR). Typical +4.72 ns, fast +8.64 ns. 353 slew and 70 capacitance violations at the slow corner | Layout, extracted wires |
+| Precheck, power check, chip tests on that final netlist | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next
