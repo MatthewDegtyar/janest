@@ -66,11 +66,14 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
         else begin ticks <= ticks + 31'd1; evt <= (evt & ~(ec[7:0] | ec[15:8] | ec[23:16])) | es[7:0] | es[15:8] | es[23:16]; end
     genvar e;
     generate for (e = 0; e < 3; e = e + 1) begin : eng
-        wire me = stb & ce == e[1:0]; wire tpop, tv, rpush, rfull; wire [31:0] td, rd;
+        wire me = stb & ce == e[1:0]; wire tpop, tv, rpush, rfull; wire [31:0] td, rd; reg rpush1; reg [31:0] rd1;
         assign pw[e] = me & op == 3'd0;
-        assign ovf_set[e] = (me & op == 3'd3 & txfull[e]) | (rpush & rfull);
+        assign ovf_set[e] = (me & op == 3'd3 & txfull[e]) | (rpush1 & rfull);
+        // a received word waits one clock here, so the engine's longest path does not also have to reach the queue
+        always @(posedge clk or negedge rst_n) if (!rst_n) rpush1 <= 1'b0; else rpush1 <= rpush;
+        always @(posedge clk) rd1 <= rd;
         fifo4 txq (.clk(clk), .rst_n(rst_n), .push(me & op == 3'd3), .d(cd), .pop(tpop), .q(td), .valid(tv), .full(txfull[e]));
-        fifo4 rxq (.clk(clk), .rst_n(rst_n), .push(rpush), .d(rd), .pop(me & op == 3'd5), .q(head[e*32 +: 32]), .valid(rxv[e]), .full(rfull));
+        fifo4 rxq (.clk(clk), .rst_n(rst_n), .push(rpush1), .d(rd1), .pop(me & op == 3'd5), .q(head[e*32 +: 32]), .valid(rxv[e]), .full(rfull));
         pin_engine pin (.clk(clk), .rst_n(rst_n), .run(run[e]), .ticks(ticks), .imem_addr(pc[e*8 +: 8]), .imem_data(ir[e*16 +: 16]), .sync1(s1), .sync2(s2),
             .pout(po[e*16 +: 16]), .poe(pe[e*16 +: 16]), .cfg_we(me & op == 3'd1), .cfg_addr(idx), .cfg_wdata(cd), .tx_valid(tv), .tx_data(td), .tx_pop(tpop),
             .rx_push(rpush), .rx_data(rd), .evt(evt), .evt_set(es[e*8 +: 8]), .evt_clr(ec[e*8 +: 8]), .xd_index(xi[e*6 +: 6]), .xd_entry(xe[e*9 +: 9]),

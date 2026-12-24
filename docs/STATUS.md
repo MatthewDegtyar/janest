@@ -78,6 +78,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Size after synthesis, before clock tree and timing repair | 533,307 µm² of cells and 164,101 µm² of memories: 57.7% of the core | Synthesis |
 | Same three tests on the synthesised netlist, every storage cell starting at a random value, 4 seeds | 12 of 12 pass (no wire delays). With unknowns instead of random values the SERV test reports an unknown mailbox: SERV leaves registers unreset and unknowns spread through gates | Gate-level, before layout |
 | First full layout attempt | Failed at placement: synthesis had used 2 pad cells as buffers. The pad library is now left out | Layout |
+| Second attempt | Stopped during timing repair when Docker shut down, most likely because the Mac went to sleep. Cells were placed. Repair was stuck at 3.58 ns to spare on estimated wires at the slow corner, on the path from each engine into its receive queue; received words now wait one clock in a register before the queue | Layout |
+| Third attempt, 4.5 ns repair margin | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next
