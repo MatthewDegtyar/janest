@@ -67,6 +67,17 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Three programs on both of those final netlists | 3 of 3 pass on each (no wire delays) | Gate-level |
 | Tiny Tapeout precheck with KLayout DRC, both of those layouts | Pass (`layout/engine1/precheck.sh`) | Local run |
 
+## Version 1 of the whole chip (`layout/final_v1`)
+
+| Check | Result | Evidence level |
+|---|---|---|
+| UART, 10 Mbit Ethernet send and open-drain I2C on three engines at once | All 370 pin edges where the simulator puts them | Simulated, RTL |
+| SERV starts two engines, answers UART bytes by itself, and shares its memory with the host while running | Pass | Simulated, RTL |
+| Ethernet frame looped from one engine to another with the right CRC; an engine reprogrammed while another keeps exact time | Pass | Simulated, RTL |
+| Planted wiring bugs | 9 of 9 caught, unmodified control passes | Simulated, RTL |
+| Size after synthesis, before clock tree and timing repair | 533,307 µm² of cells and 164,101 µm² of memories: 57.7% of the core | Synthesis |
+| Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
+
 ## Next
 
 1. One engine and its SRAM macro through layout, for a real answer on 60 MHz and macro power.
