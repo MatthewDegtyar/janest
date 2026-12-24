@@ -76,6 +76,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Ethernet frame looped from one engine to another with the right CRC; an engine reprogrammed while another keeps exact time | Pass | Simulated, RTL |
 | Planted wiring bugs | 9 of 9 caught, unmodified control passes | Simulated, RTL |
 | Size after synthesis, before clock tree and timing repair | 533,307 µm² of cells and 164,101 µm² of memories: 57.7% of the core | Synthesis |
+| Same three tests on the synthesised netlist, every storage cell starting at a random value, 4 seeds | 12 of 12 pass (no wire delays). With unknowns instead of random values the SERV test reports an unknown mailbox: SERV leaves registers unreset and unknowns spread through gates | Gate-level, before layout |
+| First full layout attempt | Failed at placement: synthesis had used 2 pad cells as buffers. The pad library is now left out | Layout |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next

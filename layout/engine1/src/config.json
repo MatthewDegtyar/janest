@@ -84,5 +84,9 @@
   "FP_DEF_TEMPLATE": "dir::../tt/tech/ihp-sg13cmos5l/def/tt_block_3x4_pgvdd.def",
   "VDD_PIN": "VPWR",
   "GND_PIN": "VGND",
-  "RT_MAX_LAYER": "Metal4"
+  "RT_MAX_LAYER": "Metal4",
+  "PAD_LIBS": {},
+  "EXTRA_EXCLUDED_CELLS": [
+    "sg13cmos5l_IOPad*"
+  ]
 }
