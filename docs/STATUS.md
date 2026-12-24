@@ -84,8 +84,11 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Size version, 72% / 60% placement, wiring plan only | Metal3 73% / 78%, 286 / 332 overflows with 15 cleanup passes in place of 50; 58% full; typical corner 7.8 / 7.5 ns to spare on planned wires, slow corner not measured | Layout, wiring plan |
 | **Size version, 72%, full layout (`small1`, 4.5 ns repair margin)** | **Wired, 0 routing violations; LVS matches; no hold violations; 58% full. Misses 60 MHz at the slow corner by 2.08 ns** (195 paths, all inside the engines, most from the input pin registers to the receive word and ISR). Typical +4.72 ns, fast +8.64 ns. 353 slew and 70 capacitance violations at the slow corner | Layout, extracted wires |
 | Power check on `small1` | All four memories connected (0 open supply labels); the sabotaged copy fails as it should | Layout |
-| Precheck and chip tests on `small1`'s final netlist | **Running, no result yet** | Not tested |
-| `small2`: same placement, plus sizing repair after the coarse wiring plan (3 ns margin) | **Running, no result yet.** In `small1` all 195 slow paths lose more time to small gates on long wires than they miss by | Not tested |
+| Precheck with KLayout DRC on `small1` | Passes (run locally, not Tiny Tapeout's own system) | Layout |
+| Chip tests on `small1`'s final netlist, 2 random starting states | 6 of 6 pass, no wire delays | Gate-level |
+| `small2`: same placement, plus sizing repair after the coarse wiring plan | Wired, 0 routing violations. **Did not help: misses by 2.09 ns** (147 paths). At that stage the tool saw only 2 paths under its 3 ns margin | Layout, extracted wires |
+| Cause | The tool assumes half the real wire load: extracted capacitance is 2.1 times the technology LEF's, for all lengths (`layout/final_v1/wire_load.py`, 34,236 nets). Measured values are now in `LAYERS_RC` | Measured on `small1` |
+| `small3`: measured wire loads, 2 ns repair margin | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next

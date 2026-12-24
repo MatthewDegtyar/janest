@@ -149,6 +149,7 @@
   "VDD_PIN": "VPWR",
   "GND_PIN": "VGND",
   "RT_MAX_LAYER": "Metal4",
+  "LAYERS_RC": {"*": {"Metal1": {"res": 0.00084, "cap": 0.00014}, "Metal2": {"res": 0.000515, "cap": 0.000174}, "Metal3": {"res": 0.000515, "cap": 0.000203}, "Metal4": {"res": 0.000515, "cap": 0.00017}}},
   "PAD_LIBS": {},
   "EXTRA_EXCLUDED_CELLS": [
     "sg13cmos5l_IOPad*"
