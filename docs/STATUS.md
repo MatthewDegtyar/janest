@@ -11,7 +11,7 @@ Updated 2026-12-23.
 | Setup and hold at 60 MHz | Pass, worst slack 10.19 ns and 0.11 ns | Layout timing analysis |
 | Magic DRC, LVS, antenna, routing | 0 errors | Layout |
 | Tiny Tapeout precheck | 10 of 10 pass | Local run |
-| Official GitHub build and precheck | **Not run** (needs a repository) | Not tested |
+| Official GitHub checks on the UART version (private repository, commit 373390e, Dec 24) | Tests and docs pass; chip build, precheck and gate-level test **still running when last checked** | Not confirmed |
 | FPGA or real silicon | **Not run** | Not tested |
 
 The local precheck uses KLayout 0.30.14 and Magic 8.3.706, which differ from the official versions.
@@ -105,7 +105,7 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Left over on `small7` | At the slow corner 62 slew violations, 1 capacitance violation (22% over) and 11 fanout violations. The worst slews, up to 2.4 times the limit, are memory write-data pins: outside the range of the memory's timing model, but with over 10 ns to spare | Layout, extracted wires |
 | `main`: rebuild from scratch with these settings as the defaults | Wired, 0 routing violations, no hold violations. **Misses 60 MHz at the slow corner by 0.045 ns** (8 paths, instruction to ISR). `GRT_ADJUSTMENT` also steers placement: `small7` was placed with 30% and wired with 20%, so the cells landed differently here. The margin is thin enough for placement alone to decide it | Layout, extracted wires |
 | Coarse plan on `main`'s placement, 10% held back | Slow corner +1.20 ns, against -0.51 ns with 20% | Layout, wiring plan |
-| `adj10`: from scratch with 10% held back | **Running, no result yet** | Not tested |
+| `adj10`: from scratch with 10% held back | **Stopped by hand on Dec 24 during final wiring (109 violations left and falling). No timing result.** Next: lay out the current engine from scratch with `layout/final_v1/build.sh pre2 -c GRT_ADJUSTMENT=0.1`, then rerun `test/mutants.sh` | Not tested |
 | Bit counts worked out at fetch | Engine proven identical to the version before (`same.sh` with `PREDECODE_COMB`), stored counts proven always right (`test/formal/predecode.sh`), 2 planted bugs caught. 91 protocol tests pass, 592 traces match, 3 chip tests pass | Formal and simulated, RTL |
 | Same, after synthesis | Slowest instruction path at the slow corner improves by over 1.2 ns, 7,900 µm² more cells. Not laid out yet | Synthesis |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, formal on queues, arbitration and pin control, voltage drop | Not tested |
