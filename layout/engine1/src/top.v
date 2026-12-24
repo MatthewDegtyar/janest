@@ -28,7 +28,7 @@ module tt_um_engine1 (input wire [7:0] ui_in, output wire [7:0] uo_out, input wi
         .A_BIST_ADDR(8'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
     // --- transducer table in latches. sh is steady before, during and after the one-clock strobe, so the enables cannot glitch ---
     reg tstb; always @(posedge clk or negedge rst_n) if (!rst_n) tstb <= 0; else tstb <= stb & cmd == 3'd2;
-    wire [5:0] xi; reg [8:0] tab [0:63]; integer i;
+    wire [3:0] xi; reg [8:0] tab [0:63]; integer i;
     /* verilator lint_off LATCH */
     always @* for (i = 0; i < 64; i = i + 1) if (tstb && sh[14:9] == i[5:0]) tab[i] = sh[8:0];
     /* verilator lint_on LATCH */
@@ -43,7 +43,7 @@ module tt_um_engine1 (input wire [7:0] ui_in, output wire [7:0] uo_out, input wi
     pin_sync ps (.clk(clk), .rst_n(rst_n), .pins({uio_in, 3'd0, ui_in[4:0]}), .sync1(s1), .sync2(s2));
     pin_engine e (.clk(clk), .rst_n(rst_n), .run(run), .ticks(ticks), .imem_addr(pc), .imem_data(ir), .sync1(s1), .sync2(s2), .pout(po), .poe(pe),
         .cfg_we(stb & cmd == 3'd1), .cfg_addr(sh[34:32]), .cfg_wdata(sh[31:0]), .tx_valid(tvalid), .tx_data(tdata), .tx_pop(tpop), .rx_push(rpush), .rx_data(rdata),
-        .evt(evt), .evt_set(es), .evt_clr(ec), .xd_index(xi), .xd_entry(tab[xi]), .late(late), .halted(halted), .retire(retire));
+        .evt(evt), .evt_set(es), .evt_clr(ec), .xd_state(xi), .xd_row({tab[{xi, 2'd3}], tab[{xi, 2'd2}], tab[{xi, 2'd1}], tab[{xi, 2'd0}]}), .late(late), .halted(halted), .retire(retire));
     always @(posedge clk or negedge rst_n) if (!rst_n) begin qo <= 0; qe <= 0; end else begin qo <= po; qe <= pe[15:8]; end
     assign uo_out = {so[31], late, qo[5:0]}; assign uio_out = qo[15:8]; assign uio_oe = qe;
     wire _unused = &{ena, pe[7:0], qo[7:6], halted, retire, sh[36:35], 1'b0};

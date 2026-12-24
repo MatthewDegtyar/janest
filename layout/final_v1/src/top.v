@@ -58,7 +58,7 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
             if (stb & op == 3'd7) hsel <= idx;
         end
     // --- engines, each with its queues ---
-    wire [15:0] s1, s2; reg [30:0] ticks; reg [7:0] evt; wire [47:0] po, pe, ir; wire [23:0] pc, es, ec; wire [17:0] xi; wire [26:0] xe;
+    wire [15:0] s1, s2; reg [30:0] ticks; reg [7:0] evt; wire [47:0] po, pe, ir; wire [23:0] pc, es, ec; wire [11:0] xi; wire [107:0] xe;
     wire [95:0] head; wire [2:0] rxv, txfull, late, halted, retire, pw;
     pin_sync ps (.clk(clk), .rst_n(rst_n), .pins({uio_in, ui_in}), .sync1(s1), .sync2(s2));
     always @(posedge clk or negedge rst_n)
@@ -76,7 +76,7 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
         fifo4 rxq (.clk(clk), .rst_n(rst_n), .push(rpush1), .d(rd1), .pop(me & op == 3'd5), .q(head[e*32 +: 32]), .valid(rxv[e]), .full(rfull));
         pin_engine pin (.clk(clk), .rst_n(rst_n), .run(run[e]), .ticks(ticks), .imem_addr(pc[e*8 +: 8]), .imem_data(ir[e*16 +: 16]), .sync1(s1), .sync2(s2),
             .pout(po[e*16 +: 16]), .poe(pe[e*16 +: 16]), .cfg_we(me & op == 3'd1), .cfg_addr(idx), .cfg_wdata(cd), .tx_valid(tv), .tx_data(td), .tx_pop(tpop),
-            .rx_push(rpush), .rx_data(rd), .evt(evt), .evt_set(es[e*8 +: 8]), .evt_clr(ec[e*8 +: 8]), .xd_index(xi[e*6 +: 6]), .xd_entry(xe[e*9 +: 9]),
+            .rx_push(rpush), .rx_data(rd), .evt(evt), .evt_set(es[e*8 +: 8]), .evt_clr(ec[e*8 +: 8]), .xd_state(xi[e*4 +: 4]), .xd_row(xe[e*36 +: 36]),
             .late(late[e]), .halted(halted[e]), .retire(retire[e]));
     end endgenerate
     // --- program memories. Write one only while its engine is stopped ---
@@ -90,8 +90,8 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
         .A_DLY(1'b1), .A_DOUT(ir[47:32]), .A_BM(16'hffff), .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
         .A_BIST_ADDR(8'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
     // --- two bit-recoding tables, each lent to one engine ---
-    wire [5:0] ti0 = town0 == 2'd0 ? xi[5:0] : town0 == 2'd1 ? xi[11:6] : xi[17:12], ti1 = town1 == 2'd0 ? xi[5:0] : town1 == 2'd1 ? xi[11:6] : xi[17:12];
-    wire [8:0] te0, te1;
+    wire [3:0] ti0 = town0 == 2'd0 ? xi[3:0] : town0 == 2'd1 ? xi[7:4] : xi[11:8], ti1 = town1 == 2'd0 ? xi[3:0] : town1 == 2'd1 ? xi[7:4] : xi[11:8];
+    wire [35:0] te0, te1;
     table64 t0 (.we(tstb & ~idx[0]), .wa(cd[14:9]), .wd(cd[8:0]), .ra(ti0), .q(te0));
     table64 t1 (.we(tstb & idx[0]), .wa(cd[14:9]), .wd(cd[8:0]), .ra(ti1), .q(te1));
     assign xe = {town1 == 2'd2 ? te1 : te0, town1 == 2'd1 ? te1 : te0, town1 == 2'd0 ? te1 : te0};
@@ -125,13 +125,13 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
     wire _unused = &{ena, qe[7:0], retire, ma[31:11], ma[1:0], ea[31:10], ea[1:0], esel, 1'b0};
 endmodule
 
-// 64 x 9 table in latches. wa and wd are steady before, during and after we, so the enables cannot glitch.
-module table64 (input wire we, input wire [5:0] wa, input wire [8:0] wd, input wire [5:0] ra, output wire [8:0] q);
+// 64 x 9 table in latches, read four entries at a time. wa and wd are steady before, during and after we, so the enables cannot glitch.
+module table64 (input wire we, input wire [5:0] wa, input wire [8:0] wd, input wire [3:0] ra, output wire [35:0] q);
     reg [8:0] tab [0:63]; integer i;
     /* verilator lint_off LATCH */
     always @* for (i = 0; i < 64; i = i + 1) if (we && wa == i[5:0]) tab[i] = wd;
     /* verilator lint_on LATCH */
-    assign q = tab[ra];
+    assign q = {tab[{ra, 2'd3}], tab[{ra, 2'd2}], tab[{ra, 2'd1}], tab[{ra, 2'd0}]};
 endmodule
 
 module fifo4 (input wire clk, rst_n, push, input wire [31:0] d, input wire pop, output wire [31:0] q, output wire valid, full);

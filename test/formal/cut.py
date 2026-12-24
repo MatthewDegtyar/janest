@@ -4,7 +4,9 @@ d=json.load(open(sys.argv[1])); m=d['modules']['pin_engine']; names={}
 for w,x in m['netnames'].items():
     if '$' not in w: names.setdefault(tuple(x['bits']),w)
 bit={}
-for w,x in m['netnames'].items():
+reg={b for c in m['cells'].values() if 'dff' in c['type'] for b in c['connections']['Q']}
+# a register with several names goes by one that is only register bits and not a port, so both versions pick the same name
+for w,x in sorted(m['netnames'].items(),key=lambda e:(not set(e[1]['bits'])<=reg,e[0] in m['ports'])):
     if '$' not in w:
         for i,b in enumerate(x['bits']): bit.setdefault(b,(w,i))
 n=0; keep={}

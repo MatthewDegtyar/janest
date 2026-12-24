@@ -89,7 +89,10 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `small2`: same placement, plus sizing repair after the coarse wiring plan | Wired, 0 routing violations. **Did not help: misses by 2.09 ns** (147 paths). At that stage the tool saw only 2 paths under its 3 ns margin | Layout, extracted wires |
 | Cause | The tool assumes half the real wire load: extracted capacitance is 2.1 times the technology LEF's, for all lengths (`layout/final_v1/wire_load.py`, 34,236 nets). Measured values are now in `LAYERS_RC` | Measured on `small1` |
 | `small3`: measured wire loads, 2 ns repair margin, repair again after the coarse wiring plan | **Failed** at the start of detailed wiring (`DRT-0218`): the second repair, which LibreLane calls experimental, left a net without a wiring guide. The first repair met its 2 ns margin on every path, and the wiring plan had 29 overflows | Layout, not finished |
-| `small4`: `small3` without the experimental step | **Running, no result yet** | Not tested |
+| `small4`: `small3` without the experimental step | Wired, 0 routing violations, no hold violations. **Misses 60 MHz at the slow corner by 4.08 ns** (472 paths), worse than `small1`. The 2 ns margin before wiring became a 4.08 ns miss after it. 348 slew and 42 capacitance violations at the slow corner | Layout, extracted wires |
+| Where the time goes | 444 of the 472 failing paths (179 of 195 in `small1`) go from the input pins out to a shared bit-recoding table, through a 64-way lookup and back, in one clock. Most of the rest run from the instruction to the deadline, through small gates driving long wires | Measured on `small1` and `small4` |
+| Table read rebuilt: the state fetches a row of four entries, the pins only make the last choice inside the engine | Proven identical to the old engine for every state and input, planted bug caught (`test/formal/table_row.py`, `same.sh`). 91 protocol tests pass, 592 traces match, 3 chip tests pass | Formal and simulated, RTL |
+| `small5`: the rebuilt table read, measured wire loads, 4.5 ns repair margin | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next

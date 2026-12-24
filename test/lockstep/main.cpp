@@ -23,7 +23,7 @@ static int run(const char* path) {
         while (ii + 1 < in.size() && in[ii] <= t) { d.pins = in[ii + 1]; ii += 2; }
         while (ti + 1 < tx.size() && tx[ti] <= t) { q.push_back(tx[ti + 1]); ti += 2; }
         d.run = 1; d.ticks = t & 0x7fffffff; d.imem_data = next; d.tx_valid = qh < q.size(); d.tx_data = qh < q.size() ? q[qh] : 0;
-        d.eval(); d.xd_entry = xt[d.xd_index]; d.eval();
+        d.eval(); { uint64_t w = 0; for (int k = 3; k >= 0; k--) w = w << 9 | xt[d.xd_state * 4 + k]; d.xd_row = w; } d.eval();
         if (d.retire) {
             uint32_t g[6] = {t, r->lockstep_top__DOT__engine__DOT__pc, uint32_t(r->lockstep_top__DOT__engine__DOT__x) << 16 | r->lockstep_top__DOT__engine__DOT__y, r->lockstep_top__DOT__engine__DOT__osr, r->lockstep_top__DOT__engine__DOT__isr, r->lockstep_top__DOT__engine__DOT__crc};
             if (li + 6 > log.size()) { snprintf(why, 200, "extra instruction at pc %u", g[1]); break; }

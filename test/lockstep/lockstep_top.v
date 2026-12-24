@@ -18,8 +18,8 @@ module lockstep_top (
     output wire [31:0]  rx_data,
     input  wire [7:0]   evt,
     output wire [7:0]   evt_set, evt_clr,
-    output wire [5:0]   xd_index,
-    input  wire [8:0]   xd_entry,
+    output wire [3:0]   xd_state,
+    input  wire [35:0]  xd_row,
     output wire         late, halted,
     output wire         retire
 );
@@ -43,8 +43,8 @@ module lockstep_top (
         .rx_data(rx_data),
         .evt(evt),
         .evt_set(evt_set), .evt_clr(evt_clr),
-        .xd_index(xd_index),
-        .xd_entry(xd_entry),
+        .xd_state(xd_state),
+        .xd_row(xd_row),
         .late(late), .halted(halted),
         .retire(retire)
     );

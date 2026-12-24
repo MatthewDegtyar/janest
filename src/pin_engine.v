@@ -19,8 +19,8 @@ module pin_engine (
     output wire [31:0] rx_data,
     input  wire [7:0]  evt,
     output wire [7:0]  evt_set, evt_clr,
-    output wire [5:0]  xd_index,       // bit transducer table, read combinationally
-    input  wire [8:0]  xd_entry,
+    output wire [3:0]  xd_state,       // bit transducer table: the state picks a row of four entries, read combinationally
+    input  wire [35:0] xd_row,
     output reg         late, halted,
     output wire        retire          // an instruction completes this clock
 );
@@ -74,13 +74,16 @@ module pin_engine (
 
     // --- transducer: used by OUT xd and IN xd ---
     wire xd_out = is_out & a[7:5] == 3'd4, xd_in = is_in & a[7:5] == 3'd4;
-    assign xd_index = {xs, xd_in ? pr[1:0] : {1'b0, obit}};
-    wire [3:0] xe_next = xd_entry[8:5];
-    wire [1:0] xe_out  = xd_entry[4:3];
-    wire xe_emit = xd_entry[2], xe_hold = xd_entry[1], xe_mark = xd_entry[0];
+    // The row is known from the state alone, so the pins or the data bit only make the last choice, here in the engine. OUT and IN
+    // choose separately, so input pins have no path to the output pins.
+    assign xd_state = xs;
+    wire [8:0] xe_o = obit ? xd_row[17:9] : xd_row[8:0];
+    wire [8:0] xe_i = pr[1] ? (pr[0] ? xd_row[35:27] : xd_row[26:18]) : (pr[0] ? xd_row[17:9] : xd_row[8:0]);
+    wire [5:0] xe_new = xd_in ? {xe_i[8:5], xe_i[1:0]} : {xe_o[8:5], xe_o[1:0]};   // next state, hold, mark
+    wire [1:0] xe_out = xe_o[4:3];
 
     // --- OUT ---
-    wire        o_take = is_out & ~(xd_out & xe_hold);
+    wire        o_take = is_out & ~(xd_out & xe_o[1]);
     wire [5:0]  on = xd_out ? 6'd1 : n;
     wire [31:0] oval = xd_out ? {31'd0, obit} : omsb ? osr >> (6'd32 - n) : osr & nmask;
     wire [31:0] osr_sh = omsb ? osr << on : osr >> on;
@@ -93,13 +96,13 @@ module pin_engine (
         3'd0: isrc = {16'd0, pr};
         3'd2: isrc = {16'd0, x};
         3'd3: isrc = {16'd0, y};
-        3'd4: isrc = {31'd0, xe_out[0]};
+        3'd4: isrc = {31'd0, xe_i[3]};
         3'd5: isrc = {31'd0, f};
         3'd6: isrc = {31'd0, par};
         3'd7: isrc = {16'd0, now};
         default: isrc = 32'd0;
     endcase
-    wire        i_take = is_in & ~(xd_in & ~xe_emit);
+    wire        i_take = is_in & ~(xd_in & ~xe_i[2]);
     wire [5:0]  in_n = xd_in ? 6'd1 : n;
     wire [31:0] ival = isrc & (xd_in ? 32'd1 : nmask);
     wire [31:0] isr_sh = imsb ? (isr << in_n) | ival : (isr >> in_n) | (ival << (6'd32 - in_n));
@@ -291,7 +294,7 @@ module pin_engine (
                     if (~hit) f <= 1'b1;
                     else if (a[5]) f <= 1'b0;
                 end
-                if (xd_out | xd_in) begin xs <= xe_next; held <= xe_hold; mark <= xe_mark; end
+                if (xd_out | xd_in) {xs, held, mark} <= xe_new;
                 if (o_take) begin
                     osr <= refill ? tx_data : osr_sh;
                     ocnt <= refill ? othr : ocnt_sh;
