@@ -3,6 +3,13 @@
 One 16-bit instruction per clock, up to 256 per program. `sw/pe/asm.py` is the assembler,
 `sw/pe/sim.py` the reference model, `src/pin_engine.v` the hardware. Examples: `sw/programs/`.
 
+## What a jump costs
+
+An instruction is fetched on one clock and runs on the next, so the engine has to guess where a jump goes.
+`jmp` with no condition, `call` and `jmp nmark` are fetched as taken; every other jump as not taken. A right
+guess is free. A wrong guess costs one extra clock, and so does every `ret`. In practice: a loop that ends
+in `jmp x--,loop` spends 2 clocks on the jump each time round, and 1 when it leaves.
+
 ## State
 
 | Name | What it is |

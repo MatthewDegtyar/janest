@@ -3,7 +3,7 @@
 Answers three questions before the 3-engine chip is built: does the engine reach 60 MHz with its real memory, how much area do the
 clock tree and timing repair add, and does the SRAM get its power correctly. Not a chip to submit.
 
-- `build.sh`: layout with the same LibreLane version as the main chip, into `runs/engine1`
+- `build.sh`: layout with the same LibreLane version as the main chip, into `runs/engine1-NAME`
 - `test/run.sh [netlist]`: runs three real programs on the RTL or the final netlist and compares the pins with the simulator
 
 `librelane_plugin_sram_pdn.py`, `odb_stripes.py`, `src/pdn_cfg.tcl` and `src/sram_bb.v` are copied unchanged from

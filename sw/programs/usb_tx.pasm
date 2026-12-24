@@ -20,14 +20,18 @@ next:   pull 32
         misc crc
         xds 1                    ; line at rest
         ldi y,15
-        jmp f,go
-        mov y,x
-go:     set uo2,1                ; the first bits were fetched by autopull
-        from 6
+        set uo2,1                ; the first bits were fetched by autopull
+        from 8
+        jmp f,a
+k:      out.t xd,1               ; kind 0: just the bits
+        jmp held,k
+        jmp x--,k
+        jmp nmark,e2
+        out.t xd,1               ; a stuffed bit is due even at the very end
+        jmp e2
 a:      out.t xd,1
         jmp held,a
         jmp y--,a
-        jmp nf,eop
 b:      out.t xd,1 crc
         jmp held,b
         jmp x--,b
@@ -36,8 +40,8 @@ b:      out.t xd,1 crc
 c:      out.t xd,1
         jmp held,c
         jmp x--,c
-eop:    jmp nmark,e2
-        out.t xd,1               ; a stuffed bit is due even at the very end
+        jmp nmark,e2
+        out.t xd,1
 e2:     set.t pins,2,0
         nop.t
         set.t pins,2,J

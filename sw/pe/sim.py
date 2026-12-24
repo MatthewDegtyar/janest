@@ -8,6 +8,7 @@ from .asm import pin
 M16, M32 = 0xffff, 0xffffffff
 INLAT, OUTLAT, INF = 2, 2, 1 << 62
 UIO = 0xff00
+GUESS = (0, 0), (1, 0), (1, 6)                              # jumps fetched as taken: always, call, nmark
 
 def net(n): return 16 + int(n[2:]) if n.startswith("uo") else pin(n)
 def rev32(v): return int(f"{v:032b}"[::-1], 2)
@@ -30,13 +31,14 @@ class Engine:
         s.po0, s.pe0, s.log = s.pout, s.poe, [] if Engine.LOG else None
         fl = s.omsb << 5 | s.imsb << 4 | s.asyn << 3 | s.xw2 << 2 | s.apull << 1 | s.apush           # as the chip's registers
         s.init = [fl << 20 | s.pre << 16 | s.jmpp << 12 | s.sidep << 8 | s.inb << 4 | s.outb, s.P, s.poly, s.cinit, s.cres, (s.poe >> 8) << 16 | s.pout, s.othr << 6 | s.ithr, 0]
-        s.txq, s.rx, s.evt = [], [], None; s.retired = 0; s.latelog = []
+        s.bub = False; s.txq, s.rx, s.evt = [], [], None; s.retired = 0; s.latelog = []
 
     def step(s, t, S, prev):
         """One clock. Returns 0 if it did work, else the next clock worth looking at."""
         if s.halted: return INF
         now = s.now = (t >> s.pre) & M16
         if s.asyn and (S ^ prev) >> s.inb & 1: s.dl = ((now << 8) + (s.P >> 1)) & 0xffffff
+        if s.bub: s.bub = False; return 0                     # the instruction fetched on a wrong guess is dropped
         ir = s.mem[s.pc] if s.pc < len(s.mem) else 0xf000
         op, a = ir >> 12, ir & 0xfff
         T = a >> 11 and op not in (2, 7, 8)
@@ -124,6 +126,7 @@ class Engine:
             elif k != 2: s.evt[2] |= b
         elif op > 11: s.halted = 1
         if s.apush and s.icnt >= s.ithr and not (op == 10 and a >> 10 & 1): s._push(t)   # one push per clock
+        if op < 2: s.bub = bool(j) != ((op, c) in GUESS) or (op, c) == (1, 1)   # ret always costs a clock
         s.pc = npc; s.retired += 1
         return 0
 

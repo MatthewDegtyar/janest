@@ -141,7 +141,7 @@
   "note": "",
   "ok": true,
   "err": null,
-  "words": 33
+  "words": 37
  },
  {
   "name": "USB full speed",
@@ -150,7 +150,7 @@
   "note": "",
   "ok": true,
   "err": null,
-  "words": 33
+  "words": 37
  },
  {
   "name": "USB full speed",
@@ -177,7 +177,7 @@
   "note": "",
   "ok": true,
   "err": null,
-  "words": 13
+  "words": 11
  },
  {
   "name": "SD card 1-bit at 10 MHz",
@@ -186,7 +186,7 @@
   "note": "",
   "ok": true,
   "err": null,
-  "words": 61
+  "words": 63
  },
  {
   "name": "SD card 4-bit at 10 MHz",
@@ -195,7 +195,7 @@
   "note": "",
   "ok": true,
   "err": null,
-  "words": 61
+  "words": 63
  },
  {
   "name": "Floppy disk MFM 250 kbit/s",
@@ -699,7 +699,7 @@
   "note": "line rate is 0.02% off: periods are stored to 1/256 clock",
   "ok": true,
   "err": null,
-  "words": 35
+  "words": 34
  },
  {
   "name": "RS-485 / Modbus RTU",

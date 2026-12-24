@@ -57,7 +57,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | **60 MHz, built for size** (`AREA 0`) | **Fails at the slow corner: 3.55 ns too slow; 3.73 ns with a 4 ns repair margin.** Typical +4.0 ns. One hold violation of 0.04-0.05 ns | Layout timing analysis |
 | **60 MHz, built for speed** (`DELAY 4`, 3 ns repair margin) | **Fails at the slow corner: 1.56 ns too slow (about 55 MHz), 275 paths.** Typical +5.3 ns, no hold violations, routing clean, LVS matches, 201,496 µm², 52% full | Layout timing analysis |
 | Where the slow paths start | All 275 and all 320 (size version, margin run) start at the program memory's output | Layout timing analysis |
-| Extra pipeline step, one lost clock per taken jump | 86 of 91 protocol tests pass with no program changes. Failing: USB full speed, Ethernet raw receive, SD card 1-bit and 4-bit at 10 MHz, VGA | Simulated in a scratch copy, not in the hardware |
+| Pipeline step (decision 14), now in the hardware and simulator | 91 of 91 protocol tests pass after reworking `usb_tx`, `eth_rx`, `sd_cmd` and `vga`; `clkgen` now sets its first deadline. 592 traces match the hardware. **The layout rows above are from before this change** | Simulated, RTL |
+| v2 engine model (`docs/v2/model`) | Still built on the engine without the pipeline step; `prove_same.sh` no longer applies until it is updated | Not tested |
 | SRAM power | OpenROAD's power check reports the grid as not connected at the memory. LVS matches. **Not settled** | Layout |
 | Same design on an 854 x 314 µm tile, 77% full | **Cannot be wired**: stuck near 11,000 violations | Layout |
 | KLayout DRC and precheck | **Not run** | Not tested |

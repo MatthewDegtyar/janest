@@ -41,7 +41,7 @@ module tt_um_engine1 (input wire [7:0] ui_in, output wire [7:0] uo_out, input wi
     // --- engine and pins ---
     wire [15:0] s1, s2, po, pe; reg [15:0] qo; reg [7:0] qe; wire late, halted, retire;
     pin_sync ps (.clk(clk), .rst_n(rst_n), .pins({uio_in, 3'd0, ui_in[4:0]}), .sync1(s1), .sync2(s2));
-    pin_engine e (.clk(clk), .rst_n(rst_n), .run(run), .ticks(ticks), .imem_addr(pc), .ir(ir), .sync1(s1), .sync2(s2), .pout(po), .poe(pe),
+    pin_engine e (.clk(clk), .rst_n(rst_n), .run(run), .ticks(ticks), .imem_addr(pc), .imem_data(ir), .sync1(s1), .sync2(s2), .pout(po), .poe(pe),
         .cfg_we(stb & cmd == 3'd1), .cfg_addr(sh[34:32]), .cfg_wdata(sh[31:0]), .tx_valid(tvalid), .tx_data(tdata), .tx_pop(tpop), .rx_push(rpush), .rx_data(rdata),
         .evt(evt), .evt_set(es), .evt_clr(ec), .xd_index(xi), .xd_entry(tab[xi]), .late(late), .halted(halted), .retire(retire));
     always @(posedge clk or negedge rst_n) if (!rst_n) begin qo <= 0; qe <= 0; end else begin qo <= po; qe <= pe[15:8]; end

@@ -9,8 +9,6 @@ lock:   in.t xd,1
 bit:    in.t xd,1
         jmp nmark,bit
         push
-        from 6
-        ldi x,30
-gap:    nop.t
-        jmp x--,gap
+        ldi x,49                 ; about 100 clocks for the line to settle. Not timed by deadlines: a last
+gap:    jmp x--,gap              ; edge would move them
         jmp idle

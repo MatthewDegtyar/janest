@@ -58,7 +58,9 @@ e:      nop.t side0
         nop.t side0
         ldi base,0x088
         nop.t side1
-quiet:  ldi x,9                  ; 8 or more clocks before the next command
+quiet:  nop.t side0              ; 8 or more clocks before the next command
+        ldi x,8
+        nop.t side1
 q:      nop.t side0
         nop.t side1
         jmp x--,q

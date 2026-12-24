@@ -1,4 +1,4 @@
-// Pin engine: one 16-bit instruction per clock, with deadlines. The instruction set is in docs/ISA.md and
+// Pin engine: one 16-bit instruction per clock, with deadlines. An instruction is fetched on one clock and runs on the next. The instruction set is in docs/ISA.md and
 // sw/pe/sim.py is the reference model; sw/tests/lockstep.sh checks this file against it.
 `default_nettype none
 module pin_engine (
@@ -6,7 +6,7 @@ module pin_engine (
     input  wire        run,            // 0 = hold at address 0
     input  wire [30:0] ticks,          // free-running clock count, shared by all engines
     output wire [7:0]  imem_addr,      // address for the next clock (synchronous memory)
-    input  wire [15:0] ir,
+    input  wire [15:0] imem_data,
     input  wire [15:0] sync1, sync2,   // pins from pin_sync, now and one clock ago: ui on 7:0, uio on 15:8
     output reg  [15:0] pout, poe,      // uo on 7:0, uio on 15:8
     input  wire        cfg_we,
@@ -28,7 +28,8 @@ module pin_engine (
     reg [15:0] x, y;
     reg [31:0] osr, isr, crc, crc_poly, crc_init, crc_res;
     reg [5:0]  ocnt, icnt, othr, ithr;
-    reg [7:0]  pc, link;
+    reg [7:0]  pc, link, fpc;          // fpc = address of the word now on imem_data
+    reg [15:0] ir; reg live;             // instruction running now, and whether it is real
     reg [23:0] dl, per;                // 16.8 fixed point
     reg [3:0]  outb, inb, sidep, jmpp, pre, xs;
     reg        omsb, imsb, asyn, xw2, apull, apush, par, f, mark, held, mism;
@@ -58,7 +59,7 @@ module pin_engine (
         default: hit = ~wp & wq;
     endcase
     wire pulling = is_fifo & ~a[10];
-    wire stall = ~run | halted | (timed & early0) | (is_wait & ~hit & (~a[5] | early0))
+    wire stall = ~run | ~live | halted | (timed & early0) | (is_wait & ~hit & (~a[5] | early0))
                | (pulling & ~a[9] & ~tx_valid) | (is_sig & a[4] & ~evt[a[2:0]]);
     assign retire = ~stall;
 
@@ -201,7 +202,12 @@ module pin_engine (
     wire [7:0] pc1 = pc + 8'd1;
     wire       is_call = op == 4'd1 & a[10:8] == 3'd0, is_ret = op == 4'd1 & a[10:8] == 3'd1;
     wire [7:0] npc = stall ? pc : is_ret ? link : taken ? a[7:0] : pc1;
-    assign imem_addr = run ? npc : 8'd0;
+
+    // --- fetch: always-jumps, calls and nmark are fetched as taken, the rest as not taken. A wrong guess loses one clock ---
+    function guess(input [7:0] w); guess = w[7:5] == 3'd0 & (w[2:0] == 3'd0 | (w[4] & w[2:0] == 3'd6)); endfunction
+    wire       hold = live & stall;
+    wire       wrong = ~stall & op <= 4'd1 & (is_ret | taken != guess({ir[15:12], 1'b0, ir[10:8]}));
+    assign imem_addr = ~run ? 8'd0 : hold ? fpc : wrong ? npc : guess({imem_data[15:12], 1'b0, imem_data[10:8]}) ? imem_data[7:0] : fpc + 8'd1;
 
     // --- ALU group ---
     wire [2:0]  fn = a[10:8];
@@ -254,7 +260,11 @@ module pin_engine (
             {omsb, imsb, asyn, xw2, apull, apush} <= 0;
             othr <= 6'd32; ithr <= 6'd32;
             pout <= 0; poe <= 16'h00ff;
+            {ir, live, fpc} <= 0;
         end else begin
+            fpc <= imem_addr;
+            if (!run) live <= 1'b0;
+            else if (!hold) begin ir <= imem_data; pc <= fpc; live <= ~wrong; end
             if (cfg_we) case (cfg_addr)
                 3'd0: {omsb, imsb, asyn, xw2, apull, apush, pre, jmpp, sidep, inb, outb} <= cfg_wdata[25:0];
                 3'd1: per <= cfg_wdata[23:0];
@@ -268,7 +278,6 @@ module pin_engine (
             if (retire) dl <= dl_next;
             else if (run & ~halted & resync) dl <= {now, 8'd0} + half;
             if (!stall) begin
-                pc <= npc;
                 pout <= po2;
                 poe <= oe2;
                 if (timed & ~resync & dist0 != 0) late <= 1'b1;

@@ -7,14 +7,13 @@
         from 10
 line:   set.t uo1,0              ; hsync: 48 steps low. At most 4 instructions fit in a step.
         out f,1
+        nop.t
         jmp f,v1
         set uo2,0
-        nop.t
         jmp v2
 v1:     set uo2,1
-        nop.t
-v2:     out f,1                  ; visible?
-        nop.t
+v2:     nop.t
+        out f,1                  ; visible?
         ldi y,319
         nop.t
         ldi x,43
