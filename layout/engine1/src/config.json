@@ -1,7 +1,10 @@
 {
-  "PL_TARGET_DENSITY_PCT": 65,
+  "PL_TARGET_DENSITY_PCT": 55,
+  "SYNTH_STRATEGY": "DELAY 4",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 5.5,
+  "RUN_IRDROP_REPORT": 0,
   "CLOCK_PERIOD": 16.6,
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.2,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
@@ -77,8 +80,8 @@
     "dir::pin_sync.v",
     "dir::sram_bb.v"
   ],
-  "DIE_AREA": "0 0 854.4 313.74",
-  "FP_DEF_TEMPLATE": "dir::../tt/tech/ihp-sg13cmos5l/def/tt_block_4x2_pgvdd.def",
+  "DIE_AREA": "0 0 636.96 710.64",
+  "FP_DEF_TEMPLATE": "dir::../tt/tech/ihp-sg13cmos5l/def/tt_block_3x4_pgvdd.def",
   "VDD_PIN": "VPWR",
   "GND_PIN": "VGND",
   "RT_MAX_LAYER": "Metal4"

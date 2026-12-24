@@ -61,9 +61,11 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | **60 MHz with the pipeline step**, 3 ns repair margin | **Still fails at the slow corner: 1.13 ns too slow built for size (180,903 µm², 47% full), 0.99 ns built for speed (199,805 µm², 51% full).** Typical +5.4 ns, no hold violations, routing clean, LVS matches. No failing path starts at the memory any more. Repair met its 3 ns margin on estimated wires; real wires then cost about 4 ns | Layout timing analysis |
 | Three programs on both of those final netlists | 3 of 3 pass on each (no wire delays) | Gate-level |
 | v2 engine model (`docs/v2/model`) | Still built on the engine without the pipeline step; `prove_same.sh` no longer applies until it is updated | Not tested |
-| SRAM power | OpenROAD's power check reports the grid as not connected at the memory. LVS matches. **Not settled** | Layout |
+| SRAM power | Connected: all 56 supply labels on the memory trace through the metal to the chip's VPWR or VGND (`layout/engine1/power_check.py`). The OpenROAD warning was a false alarm. Voltage drop is **not measured** | Layout |
 | Same design on an 854 x 314 µm tile, 77% full | **Cannot be wired**: stuck near 11,000 violations | Layout |
-| KLayout DRC and precheck | **Not run** | Not tested |
+| **60 MHz, pipeline step, 5.5 ns repair margin** | **Passes at every corner.** Slow corner: +1.34 ns built for speed (200,039 µm², 51% full, no slew violations), +0.05 ns built for size (183,601 µm², 48% full, 11 slew violations). No hold violations, routing clean, LVS matches | Layout timing analysis |
+| Three programs on both of those final netlists | 3 of 3 pass on each (no wire delays) | Gate-level |
+| Tiny Tapeout precheck with KLayout DRC, both of those layouts | Pass (`layout/engine1/precheck.sh`) | Local run |
 
 ## Next
 
