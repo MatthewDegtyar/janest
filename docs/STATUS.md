@@ -102,7 +102,7 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Chip tests on `small7`'s final netlist, 3 random starting states | 9 of 9 pass, no wire delays | Gate-level |
 | Precheck with KLayout DRC on `small7` | Passes (run locally, not Tiny Tapeout's own system) | Layout |
 | Power check on `small7` | All four memories connected; the sabotaged copy fails as it should | Layout |
-| Left over on `small7` | At the slow corner 62 slew violations, 1 capacitance violation (22% over) and 4 fanout. The worst slews, up to 2.4 times the limit, are memory write-data pins: outside the range of the memory's timing model, but with over 10 ns to spare | Layout, extracted wires |
+| Left over on `small7` | At the slow corner 62 slew violations, 1 capacitance violation (22% over) and 11 fanout violations. The worst slews, up to 2.4 times the limit, are memory write-data pins: outside the range of the memory's timing model, but with over 10 ns to spare | Layout, extracted wires |
 | Rebuild from scratch with these settings as the defaults (`build.sh main`) | **Running, no result yet** | Not tested |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, formal on queues, arbitration and pin control, voltage drop | Not tested |
 
