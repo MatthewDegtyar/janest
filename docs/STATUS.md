@@ -80,7 +80,9 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | First full layout attempt | Failed at placement: synthesis had used 2 pad cells as buffers. The pad library is now left out | Layout |
 | Second and third attempts | Both stopped during timing repair when Docker shut down: LibreLane shares the whole home folder with its container, and Docker's file sharing hung relaying changes in it ("injecting event blocked for 60s"). `scripts/librelane.sh` now shares only the run folder and the PDK. Cells were placed both times. In the second, repair was stuck at 3.58 ns to spare on estimated wires at the slow corner, on the path from each engine into its receive queue; received words now wait one clock in a register before the queue | Layout |
 | Fourth attempt, 4.5 ns repair margin | **Failed: too crowded to wire.** Placed and timing-repaired (65% full with memories), but the coarse wiring plan needs 102% of Metal3 and 91% of Metal2, with 25,265 overflows; detailed wiring then stopped on `net648`. The placer had also reported that it could not reach a routable density. Typical corner 6.23 ns to spare on planned wires; slow corner not measured after repair | Layout, not finished |
-| Size version and looser placement, to the wiring plan only | **Running, no result yet** | Not tested |
+| Speed version, looser placement (60%), wiring plan only | Still too crowded: Metal3 102%, 22,882 overflows | Layout, wiring plan |
+| Size version, 72% / 60% placement, wiring plan only | Metal3 73% / 78%, 286 / 332 overflows with 15 cleanup passes in place of 50; 58% full; typical corner 7.8 / 7.5 ns to spare on planned wires, slow corner not measured | Layout, wiring plan |
+| Size version, 72%, full layout | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next
