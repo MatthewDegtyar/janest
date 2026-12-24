@@ -4,7 +4,7 @@
 //
 // Host port: ui5 = clock, ui6 = select (low), ui7 = data in, uo7 = data out while selected. 40 bits per select, highest first:
 // a command byte {op[2:0], engine[1:0], index[2:0]} and a data word.
-// The host must keep select high for at least 16 chip clocks between commands; every command is finished 12 clocks after select rises (proven).
+// The host must keep select high for at least 16 chip clocks between commands; every command is finished within 12 clocks of the chip seeing select rise (proven).
 // SERV issues the same commands by writing data to 0x40000000 + 4 * command.
 //   op 0 program word {addr[23:16], word[15:0]}        op 1 engine setting [index]        op 2 table [index] entry {addr[14:9], entry[8:0]}
 //   op 3 send a word to the engine                     op 5 drop the engine's oldest received word
