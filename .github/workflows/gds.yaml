@@ -39,6 +39,8 @@ jobs:
 
   viewer:
     needs: gds
+    # Puts the layout on a web page that can be public even when the repo is private.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-26.04
     permissions:
       pages: write # to deploy to Pages
