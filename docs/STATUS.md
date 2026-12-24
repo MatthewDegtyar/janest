@@ -88,7 +88,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Chip tests on `small1`'s final netlist, 2 random starting states | 6 of 6 pass, no wire delays | Gate-level |
 | `small2`: same placement, plus sizing repair after the coarse wiring plan | Wired, 0 routing violations. **Did not help: misses by 2.09 ns** (147 paths). At that stage the tool saw only 2 paths under its 3 ns margin | Layout, extracted wires |
 | Cause | The tool assumes half the real wire load: extracted capacitance is 2.1 times the technology LEF's, for all lengths (`layout/final_v1/wire_load.py`, 34,236 nets). Measured values are now in `LAYERS_RC` | Measured on `small1` |
-| `small3`: measured wire loads, 2 ns repair margin | **Running, no result yet** | Not tested |
+| `small3`: measured wire loads, 2 ns repair margin, repair again after the coarse wiring plan | **Failed** at the start of detailed wiring (`DRT-0218`): the second repair, which LibreLane calls experimental, left a net without a wiring guide. The first repair met its 2 ns margin on every path, and the wiring plan had 29 overflows | Layout, not finished |
+| `small4`: `small3` without the experimental step | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next
