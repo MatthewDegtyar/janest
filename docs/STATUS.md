@@ -98,8 +98,13 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `small6`: `small5` with 5.5 ns margin and 40% slew and capacitance headroom in repair (was 20%) | Wired, 0 routing violations. **Worse: misses 60 MHz at the slow corner by 1.88 ns** (120 paths) and has 36 hold violations at the fast corner (worst 0.104 ns). 187 slew and 24 capacitance violations at the slow corner | Layout, extracted wires |
 | Cause | Wire detours. One net with its ends 470 µm apart was wired with about 1,800 µm and cost 5.2 ns. LibreLane holds back 30% of the wiring space by default (`GRT_ADJUSTMENT`), so the coarse plan sees crowding that it then detours around | Measured |
 | Coarse wiring plan with 20% held back, same placements | No crowding (0 overflows). Planned slow corner: `small6` from -1.06 to +0.12 ns, `small5` from -2.29 to -0.16 ns. Planned numbers have not predicted finished wiring closely | Layout, wiring plan |
-| `small7`: `small6`'s placement, wired with 20% held back | **Running, no result yet** | Not tested |
-| Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
+| **`small7`: `small6`'s placement, wired with 20% held back** | **Meets 60 MHz at all three corners**: slow +0.49 ns, typical +6.52 ns, fast +9.95 ns. No hold violations (worst +0.20 ns). 0 routing violations, LVS matches, no antenna violations, 58% full. 1 disconnected pin, the unused `ena` | Layout, extracted wires |
+| Chip tests on `small7`'s final netlist, 3 random starting states | 9 of 9 pass, no wire delays | Gate-level |
+| Precheck with KLayout DRC on `small7` | Passes (run locally, not Tiny Tapeout's own system) | Layout |
+| Power check on `small7` | All four memories connected; the sabotaged copy fails as it should | Layout |
+| Left over on `small7` | At the slow corner 62 slew violations, 1 capacitance violation (22% over) and 4 fanout. The worst slews, up to 2.4 times the limit, are memory write-data pins: outside the range of the memory's timing model, but with over 10 ns to spare | Layout, extracted wires |
+| Rebuild from scratch with these settings as the defaults (`build.sh main`) | **Running, no result yet** | Not tested |
+| Not done on the whole chip | FPGA, Tiny Tapeout's own CI, formal on queues, arbitration and pin control, voltage drop | Not tested |
 
 ## Next
 
