@@ -111,6 +111,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | Planted wiring bugs with this engine (`test/mutants.sh`) | 9 of 9 caught, control passes | Simulated, RTL |
 | Queues, control memory sharing, command bus, pin control (`test/formal/chip.sh`) | 38 rules proven for every input and any length of time, with the real SERV and with engines that may do anything. 12 of 12 planted bugs caught by the rule meant for them (`chip_mutants.sh`). A host command finishes within 12 clocks. Assumes the host keeps select high 16 clocks between commands. Does not cover what is stored in the memories and tables | Formal, RTL |
 | Host port bug found by those proofs | Raising select for a single clock could merge or repeat a command, and a 104-bit transfer counted as 40. Fixed in `top.v`; the chip tests still pass. **`small7` and `pre2` were laid out without the fix** | Formal and simulated, RTL |
+| `pre2`: from scratch, early decoding, 10% held back (before the host port fix) | **Meets 60 MHz: 1.94 ns to spare at the slow corner**, 7.27 typical, no hold violations, 0 routing violations, layout matches the design, 59% full. **2 antenna violations** (worst 2.6 times the limit), 35 slew, 2 capacitance and 14 fanout violations at the slow corner; the worst slews are memory pins, up to 2.1 times the limit | Layout, extracted wires |
+| `rc1`: with the host port fix, more antenna repair rounds and more slew headroom | **Running, no result yet** | Not tested |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, simulation with wire delays, voltage drop | Not tested |
 
 ## Next
