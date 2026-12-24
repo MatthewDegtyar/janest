@@ -92,7 +92,10 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `small4`: `small3` without the experimental step | Wired, 0 routing violations, no hold violations. **Misses 60 MHz at the slow corner by 4.08 ns** (472 paths), worse than `small1`. The 2 ns margin before wiring became a 4.08 ns miss after it. 348 slew and 42 capacitance violations at the slow corner | Layout, extracted wires |
 | Where the time goes | 444 of the 472 failing paths (179 of 195 in `small1`) go from the input pins out to a shared bit-recoding table, through a 64-way lookup and back, in one clock. Most of the rest run from the instruction to the deadline, through small gates driving long wires | Measured on `small1` and `small4` |
 | Table read rebuilt: the state fetches a row of four entries, the pins only make the last choice inside the engine | Proven identical to the old engine for every state and input, planted bug caught (`test/formal/table_row.py`, `same.sh`). 91 protocol tests pass, 592 traces match, 3 chip tests pass | Formal and simulated, RTL |
-| `small5`: the rebuilt table read, measured wire loads, 4.5 ns repair margin | **Running, no result yet** | Not tested |
+| `small5`: the rebuilt table read, measured wire loads, 4.5 ns repair margin | Wired, 0 routing violations, LVS matches, no hold violations. **Misses 60 MHz at the slow corner by 0.056 ns** (3 paths, instruction to CRC register, none through the table). Typical +6.17 ns, fast +9.73 ns. 298 slew, 46 capacitance and 3 fanout violations at the slow corner | Layout, extracted wires |
+| `small5` checks | Precheck with KLayout DRC passes (local, not Tiny Tapeout's own system); all four memories have power and the sabotaged copy fails; planted wiring bugs 9 of 9 caught (RTL) | Layout, and simulated RTL |
+| Chip tests on `small5`'s final netlist, 2 random starting states | 6 of 6 pass, no wire delays | Gate-level |
+| `small6`: `small5` with 5.5 ns margin and 40% slew and capacitance headroom in repair (was 20%) | **Running, no result yet** | Not tested |
 | Layout, 60 MHz, precheck | **Running, no result yet** | Not tested |
 
 ## Next
