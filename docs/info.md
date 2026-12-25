@@ -1,19 +1,25 @@
 ## How it works
 
-Milestone 1 of a reprogrammable protocol emulator: an 8N1 UART transmitter with a programmable
-bit time. It proves the design flow and will be replaced by the full architecture.
+A chip that is reprogrammed to speak different serial protocols. Three small pin engines each run their own 256-word program and set or
+sample pins at exact clock counts. Each engine has two queues, a CRC unit and parity, and can borrow one of two shared lookup tables that
+convert between bit codes. A small RISC-V core ([SERV](https://github.com/olofk/serv)) with 2 KB of memory can manage the engines. No block is
+built for one protocol: a protocol is a program.
+
+A host loads everything through a small serial port: 40 bits per command, a command byte and a 32-bit word. The commands are listed at the top
+of `src/project.v`, and the engine instructions in `docs/ISA.md`. The chip forgets its programs when it is powered off or deselected.
 
 ## How to test
 
-Use a 60 MHz clock. The bit time resets to 521 clocks (115200 baud).
+Use a 60 MHz clock.
 
-1. Put a byte on `ui[7:0]` and raise `uio[0]` for at least 3 clocks. The byte is sent on `uo[0]`,
-   and `uo[1]` stays high until it finishes.
-2. To change the bit time, put the low byte (in clocks) on `ui` and pulse `uio[1]`, then the high
-   byte and pulse `uio[2]`.
+1. Hold `ui[6]` (select) high and release reset.
+2. For each command, pull `ui[6]` low, send 40 bits on `ui[7]`, highest first, with a clock on `ui[5]`, then raise `ui[6]`. Keep it high for at least
+   16 chip clocks before the next command.
+3. Load an engine's program and settings, choose which engine owns which pins, then set its run bit.
 
-Keep `ui` stable for at least 4 clocks after raising a strobe.
+`test/test.py` does all of this for a UART, 10 Mbit Ethernet and I2C at the same time.
 
 ## External hardware
 
-A 3.3 V USB-to-serial adapter on `uo[0]`.
+Something to act as the host, such as a microcontroller. Some protocols need a driver or level converter between the chip and the cable, for example CAN,
+Ethernet or RS-485.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plants one wiring bug at a time in top.v and checks that the chip tests notice.
-set -uo pipefail; cd "$(dirname "$0")/../../.."; T="$(mktemp -d)"; trap 'rm -r "$T"' EXIT; O=layout/final_v1/src/top.v; n=0; miss=0
-try() { n=$((n+1)); local d="$T/$n"; mkdir -p "$d"; cp -R layout src sw docs scripts "$d/"; ln -s "$PWD/.ttsetup" "$d/.ttsetup"; mkdir -p "$d/runs"; git init -q "$d"; [ -e tt ] && ln -s "$PWD/tt" "$d/tt"
+set -uo pipefail; cd "$(dirname "$0")/../../.."; T="$(mktemp -d)"; trap 'rm -r "$T"' EXIT; O=src/project.v; n=0; miss=0
+try() { n=$((n+1)); local d="$T/$n"; mkdir -p "$d"; cp -R layout src sw docs scripts test "$d/"; ln -s "$PWD/.ttsetup" "$d/.ttsetup"; mkdir -p "$d/runs"; git init -q "$d"; [ -e tt ] && ln -s "$PWD/tt" "$d/tt"
   [ "$1" = control ] || python3 - "$d/$O" "$1" "$2" <<'P' || { echo "pattern not found: $1"; miss=1; return; }
 import sys; p,a,b=sys.argv[1:]; t=open(p).read(); assert t.count(a)==1; open(p,"w").write(t.replace(a,b))
 P

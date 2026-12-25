@@ -6,29 +6,30 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v uart_tx.v
+PROJECT_SOURCES = project.v pin_engine.v pin_sync.v $(patsubst $(SRC_DIR)/%,%,$(wildcard $(SRC_DIR)/serv/*.v))
+export REPO = $(abspath $(PWD)/..)
+
+# The memories are the PDK's own models, so the RTL tests need the PDK too
+PDK ?= ihp-sg13cmos5l
+SRAM = $(PDK_ROOT)/$(PDK)/libs.ref/sg13cmos5l_sram/verilog
+VERILOG_SOURCES += $(SRAM)/RM_IHPSG13_1P_256x16_c2_bm_bist.v $(SRAM)/RM_IHPSG13_1P_512x32_c2_bm_bist.v
+COMPILE_ARGS += -DFUNCTIONAL -DSIM
 
 ifneq ($(GATES),yes)
 
 # RTL simulation:
 SIM_BUILD				= sim_build/rtl
-VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
+VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES)) $(SRAM)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 
 else
 
 # Gate level simulation:
 SIM_BUILD				= sim_build/gl
 COMPILE_ARGS    += -DGL_TEST
-COMPILE_ARGS    += -DFUNCTIONAL
-COMPILE_ARGS    += -DSIM
-# Cell models for the PDK in $(PDK) (ihp-sg13cmos5l or ihp-sg13g2), e.g. sg13cmos5l_stdcell.v
-PDK ?= ihp-sg13cmos5l
-PDK_CELL_PREFIX = $(patsubst ihp-%,%,$(PDK))
-PDK_LIBS_REF = $(PDK_ROOT)/$(PDK)/libs.ref
-VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_io/verilog/$(PDK_CELL_PREFIX)_io.v
-# Newer PDK versions ship the UDP (user-defined primitive) models in a separate file
-VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_udp.v)
-VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
+# Storage starts at random values, as in silicon: SERV leaves registers it does not need unreset, and "unknown" would spread from them.
+CELLS = $(PDK_ROOT)/$(PDK)/libs.ref/sg13cmos5l_stdcell/verilog
+$(shell mkdir -p sim_build/models && python3 random_start.py $(CELLS)/sg13cmos5l_stdcell.v $(SRAM)/RM_IHPSG13_1P_core_behavioral_bm_bist.v sim_build/models)
+VERILOG_SOURCES += $(PWD)/sim_build/models/cells.v $(PWD)/sim_build/models/core.v $(wildcard $(CELLS)/*udp*.v)
 
 # this gets copied in by the GDS action workflow
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v

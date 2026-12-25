@@ -23,7 +23,17 @@ jobs:
         shell: bash
         run: pip install -r test/requirements.txt
 
+      # The memory models come from the PDK. Same version as the official precheck.
+      - name: Install PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ihp-sg13cmos5l
+          pdk_version: e73adb4045731ddec21634146d536380057f6a26
+          pdk_root: /home/runner/pdk
+
       - name: Run tests
+        env:
+          PDK_ROOT: /home/runner/pdk
         run: |
           cd test
           make clean

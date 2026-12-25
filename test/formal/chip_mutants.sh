@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Plants one bug at a time in the whole chip's logic and checks that chip.sh reports a broken rule, not just an unproven one.
-set -uo pipefail; cd "$(dirname "$0")/../.."; T="$(mktemp -d)"; trap 'rm -r "$T"' EXIT; O=layout/final_v1/src/top.v
+set -uo pipefail; cd "$(dirname "$0")/../.."; T="$(mktemp -d)"; trap 'rm -r "$T"' EXIT; O=src/project.v
 B=( # the rule that should break, the text to change, what to change it to
   P_OPENDRAIN "& ~(od[p] & o[p])" ""
   P_DRIVE "{1'b0, pe[32 + p], pe[16 + p], pe[p]}" "{pe[p], pe[32 + p], pe[16 + p], pe[p]}"

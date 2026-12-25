@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proves the rules in chip_props.v about the whole chip's queues, control memory sharing, command bus and pin control, for every input
 # and for any length of time. Usage: chip.sh [TOP.v]. GAP and BOUND are the host's wait and the longest time a host command can take, in clocks.
-set -euo pipefail; cd "$(dirname "$0")/../.."; F="$PWD/layout/final_v1/src"; TOP="${1:-$F/top.v}"; GAP="${GAP:-16}"; BOUND="${BOUND:-12}"; T="${KEEP:-$(mktemp -d)}"; [ -n "${KEEP:-}" ] || trap 'rm -r "$T"' EXIT
+set -euo pipefail; cd "$(dirname "$0")/../.."; F="$PWD/src"; TOP="${1:-$F/project.v}"; GAP="${GAP:-16}"; BOUND="${BOUND:-12}"; T="${KEEP:-$(mktemp -d)}"; [ -n "${KEEP:-}" ] || trap 'rm -r "$T"' EXIT
 python3 - "$TOP" test/formal/chip_props.v "$T/top.v" <<'P'
 import re,sys; t=open(sys.argv[1]).read()
 for s in open(sys.argv[2]).read().split("//@ ")[1:]:
@@ -9,7 +9,7 @@ for s in open(sys.argv[2]).read().split("//@ ")[1:]:
 open(sys.argv[3],"w").write(t)
 P
 S="$F/serv"; BB="pin_engine pin_sync table64 fifo4"
-python3 - "$F/../../../.ttsetup" "$T/ram.v" <<'P'
+python3 - "$F/../.ttsetup" "$T/ram.v" <<'P'
 import glob,re,sys                                                          # just the memories' connections: what they hold may be anything
 o="(* blackbox *)\n"; out=""
 for m in ("256x16","512x32"):
