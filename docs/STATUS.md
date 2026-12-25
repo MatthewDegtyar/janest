@@ -116,7 +116,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `rc1`: with the host port fix, more antenna repair rounds and more slew headroom | **Failed.** Stopped by hand during pass 55 of 64 with 20 wiring errors left. No timing result | Layout, not finished |
 | `rc2`: as `rc1`, slew headroom back to 40 | **Failed.** Stopped by hand during pass 52 of 64 with 29 wiring errors left, all in one spot of about 32 x 40 um near engine 1, crossed by about 50% more wires than in `pre2`. The slew setting was not the main cause | Layout, not finished |
 | `a15`, `a20`, `d66`: as `rc2` with 15% or 20% of wiring held back, or 66% density | Placed only. All less crowded than `rc2`; `a20` least (302 busy windows against 771), with 0.56 ns less typical slack than `rc2` before wiring | Placement estimate |
-| `a20`: full wiring | **Running, no result yet** | Not tested |
+| **`a20`: best layout so far.** From scratch with the host port fix, 20% held back, up to 10 antenna rounds | **Meets 60 MHz: 1.55 ns to spare at the slow corner**, 7.10 typical, worst hold +0.11. 0 routing and 0 antenna violations, layout matches the design, 59% full. Chip tests 9/9 on the finished circuit (3 random starts, no wire delays). Tiny Tapeout precheck passes locally. Power reaches all 4 memories and all 91,454 cells; both sabotaged copies fail. **Open:** 63 slew, 3 capacitance and 16 fanout violations at the slow corner; 126 overlap warnings not explained yet (same count in `pre2` and `small7`) | Layout, extracted wires; gate-level, local |
+| 12,746 power-grid warnings in every build | Out of date: raised before the step that completes the power stripes. The finished metal reaches every cell (`power_check.py`). Voltage drop is still not checked | Layout |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, simulation with wire delays, voltage drop | Not tested |
 
 ## Next
