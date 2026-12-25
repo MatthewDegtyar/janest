@@ -118,6 +118,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | `a15`, `a20`, `d66`: as `rc2` with 15% or 20% of wiring held back, or 66% density | Placed only. All less crowded than `rc2`; `a20` least (302 busy windows against 771), with 0.56 ns less typical slack than `rc2` before wiring | Placement estimate |
 | **`a20`: best layout so far.** From scratch with the host port fix, 20% held back, up to 10 antenna rounds | **Meets 60 MHz: 1.55 ns to spare at the slow corner**, 7.10 typical, worst hold +0.11. 0 routing and 0 antenna violations, layout matches the design, 59% full. Chip tests 9/9 on the finished circuit (3 random starts, no wire delays). Tiny Tapeout precheck passes locally. Power reaches all 4 memories and all 91,454 cells; both sabotaged copies fail. **Open:** 63 slew, 3 capacitance and 16 fanout violations at the slow corner; 126 overlap warnings not explained yet (same count in `pre2` and `small7`) | Layout, extracted wires; gate-level, local |
 | 12,746 power-grid warnings in every build | Out of date: raised before the step that completes the power stripes. The finished metal reaches every cell (`power_check.py`). Voltage drop is still not checked | Layout |
+| `s55`: as `a20` with slew headroom 55 | Stopped by hand early in final wiring, because it was on the older tool version. No result | Not tested |
+| `v310`: as `a20`, on LibreLane 3.1.0 | **Running, no result yet** | Not tested |
 | Not done on the whole chip | FPGA, Tiny Tapeout's own CI, simulation with wire delays, voltage drop | Not tested |
 
 ## Next
