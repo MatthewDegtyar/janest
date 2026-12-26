@@ -9,7 +9,7 @@ B=( # the rule that should break, the text to change, what to change it to
   F_ "else if (flush) begin w <= 0; r <= 0; end" "else if (flush) begin w <= 0; end"
   M_SLOT "(~wp[7] & ~full[slot])" "~wp[7]"
   M_SLOT "ring ? wp[7] : slot" "wp[7]"
-  M_SEND "sending & out_room & ~out_push & ~resend & ~rf & ~gap & ~w_go" "sending & out_room & ~out_push & ~resend & ~rf & ~gap"
+  M_SENT "sending & out_room & ~out_push & ~resend & ~rf & ~gap & ~w_go" "sending & out_room & ~out_push & ~resend & ~rf & ~gap"
   C_BOUND "in_valid & ~rf & ~gap, w_wr" "in_valid & ~rf, w_wr"
   P_LEVEL "o2[b] = cout[j*2 + 1]" "o2[b] = cout[j*2]"
   M_BUSACK "wire b_go = wb_stb & ~wb_ack & ~busy," "wire b_go = wb_stb & ~wb_ack,"

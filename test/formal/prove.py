@@ -10,6 +10,9 @@ def run(job):
     if not r and re.search(r"lat = +0 ", t.split("scorr")[-1]):    # simplified until no registers are left, so a plain logic question remains
         c = subprocess.run(["yosys-abc", "-c", f"read_aiger {D}/{mod}.aig; fold; cone -O {first} -R {n}; scorr; sat"], capture_output=True, text=True); t = c.stdout
         r = "proven" if "UNSATISFIABLE" in t else "BROKEN" if "SATISFIABLE" in t else None
+    if not r:                                                      # no answer in time: a plain search for a short counterexample, which is better at finding bugs
+        c = subprocess.run(["yosys-abc", "-c", f"read_aiger {D}/{mod}.aig; fold; cone -O {first} -R {n}; {'orpos; ' if n > 1 else ''}scorr; bmc3 -T {LIMIT}"], capture_output=True, text=True)
+        if m := re.search(r"was asserted in frame (\d+)", c.stdout): r = f"BROKEN after {m[1]} clocks"
     return mod, name, r or ("undecided" if "imeout" in t or "limit" in t else "DID NOT RUN: " + t[-300:])
 jobs = []
 for mod in mods:

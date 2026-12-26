@@ -20,8 +20,9 @@
 //@ ctl_port
     // Who gets the control memory, and that everyone is told the truth about it.
     reg f_up = 0; always @(posedge clk) f_up <= 1; always @* if (!f_up) assume (!rst_n);
-    reg f_pk; always @(posedge clk) f_pk <= rst_n & (f_in | f_out);                              // packets had the last clock, so this one is for the others
-    wire f_in = in_valid & ~rf & ~f_pk, f_out = sending & out_room & ~out_push & ~resend & ~rf & ~f_pk & ~in_valid, busy2 = rf | f_in | f_out; wire bus = wb_stb & ~wb_ack, host = h_stb & ~h_ack; wire [31:0] lanes = {{8{wb_sel[3]}}, {8{wb_sel[2]}}, {8{wb_sel[1]}}, {8{wb_sel[0]}}};
+    reg f_pk; wire f_in = in_valid & ~rf & ~f_pk, f_out = sending & out_room & ~out_push & ~resend & ~rf & ~f_pk & ~in_valid, busy2 = rf | f_in | f_out;
+    always @(posedge clk or negedge rst_n) if (!rst_n) f_pk <= 0; else f_pk <= f_in | f_out;      // packets had the last clock, so this one is for the others
+    wire bus = wb_stb & ~wb_ack, host = h_stb & ~h_ack; wire [31:0] lanes = {{8{wb_sel[3]}}, {8{wb_sel[2]}}, {8{wb_sel[1]}}, {8{wb_sel[0]}}};
     always @* begin
         if (we) M_REGWRITE: assert (m_en && m_we && m_a == 224 + rf_wa[6:2] && m_d[rf_wa[1:0]*8 +: 8] == rf_wd && m_bm == 32'hff << (8 * rf_wa[1:0]));
         if (re & !we) M_REGREAD: assert (m_en && !m_we && m_a == 224 + rf_ra[6:2]);
