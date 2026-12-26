@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-23.
+Updated 2026-12-26. The full-chip layout and its official build are near the end of the tables below.
 
 ## Milestone 1: UART transmitter from RTL to layout. Passes locally.
 
@@ -127,7 +127,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 | **`v2slew`: main layout.** As `v310` with 70% slew headroom and a 600 um wire limit | **Meets 60 MHz: 2.29 ns to spare at the slow corner**, 7.55 typical, worst hold +0.12. **0 slew and 0 capacitance violations at every corner** (`v310` had 68 and 5). 0 routing and 0 antenna violations, layout matches the design, 60% full. 3 fanout warnings: a rule of thumb about how many inputs one gate feeds; the slew and capacitance limits it stands for are met. Chip tests 9/9 on the finished circuit (3 random starts). Tiny Tapeout precheck passes locally. Power reaches all 4 memories and all 91,307 cells. Real-delay tests: all 3 pass at the slowest and at the fastest corner (1 random start), 85,877 wire and 82,542 cell delays, none skipped, and the slow chip at 125 MHz fails, as it must | Layout, extracted wires; gate-level, local |
 | Voltage drop on `v2slew` (`layout/final_v1/voltage_drop.sh`) | **Worst cell loses 1.4 mV on the supply and 3.2 mV on ground, out of 1.32 V.** Includes the straps Tiny Tapeout adds over the block, taken from its public design, fed at one end only. Agrees with a hand calculation (1.45 and 3.24 mV). With only one strap pair left the drop rises to 10 and 18 mV, so the check reacts. The highest currents are below every metal limit. **Not covered:** the power switch beside the block and the wiring beyond it, short current spikes at the clock edge, and real activity: it uses the tool's estimate of 21 mW. The drop grows in step with power, so ten times that power would still lose under 50 mV | Layout, estimate of power |
 | Our metal over the memories (`layout/final_v1/memory_overlap.py`) | Every piece of our metal in all four memories touches only that memory's own pins, and none joins two different ones. LVS cannot see this, because it treats the memories as sealed boxes. A planted short is caught | Layout, local |
-| Not done on the whole chip | FPGA, Tiny Tapeout's own CI, short current spikes and the power switch in the voltage drop | Not tested |
+| **Official GitHub build of the full chip** (`8148c6c`, run 51969053429) | **Passes: layout, precheck, and the 3 chip tests on the finished circuit.** The layout took 2 h 41 min on the 4-core machine that public repos get. The finished layout is **identical to `v2slew`, shape for shape**, with the same timing, so every local check applies to it. The layout viewer step was skipped, because the run was first triggered while the repo was still private | Official CI |
+| Not done on the whole chip | FPGA; short current spikes and the power switch in the voltage drop | Not tested |
 
 ## Next
 
