@@ -1,6 +1,6 @@
 """Turns every register into a free input (its value now) and an output (its next value)."""
 import json,sys
-d=json.load(open(sys.argv[1])); m=d['modules']['pin_engine']; names={}
+d=json.load(open(sys.argv[1])); m=d['modules'][sys.argv[4]]; names={}
 for w,x in m['netnames'].items():
     if '$' not in w: names.setdefault(tuple(x['bits']),w)
 bit={}

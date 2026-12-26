@@ -36,11 +36,16 @@ module codec (input wire clk, rst_n, input wire cfg_we, input wire [1:0] cfg_a, 
   wire idle = st == 0, hard = gain == 0 | idle;
   wire due = ph[15:9] == 0;
   wire take = rx & ~idle & due & ~(gain == 0 & (e0 | (e1 & ph[8])));
-  wire signed [16:0] diff1 = {1'b0, ph} - {1'b0, half} - (e1 ? (ph[15:8] != 0 ? 17'd256 : 17'd256 - {1'b0, per}) : 17'd0);
+  // The error, in one sum: ph - half, less 256 for an edge in the newer sample, plus a period if that would come before the last sampling point
+  wire early = e1 & ph[15:8] == 0;
+  wire [16:0] mid = early ? {1'b0, half} + {16'd0, per[0]} : ~{1'b0, half} + 17'd1;
+  wire signed [16:0] diff1 = {1'b0, ph} + mid - (e1 ? 17'd256 : 17'd0);
   // While hunting, c0[16] says preamble edges come every 2 symbols, so measure against every second one. That doubles
   // the error the loop can tell apart. odd = one symbol sampled since the last expected edge.
   reg odd; wire odde = odd ^ (e1 & take & ~ph[8]);
-  wire signed [16:0] diff = diff1 + ((c0[16] & st == 1 & odde) ? (diff1[16] ? {1'b0, per} : -{1'b0, per}) : 17'd0);
+  // both corrections are worked out beside it, so its sign only has to pick one
+  wire signed [16:0] diffp = {1'b0, ph} + mid - (e1 ? 17'd256 : 17'd0) + {1'b0, per}, diffm = {1'b0, ph} + mid - (e1 ? 17'd256 : 17'd0) - {1'b0, per};
+  wire signed [16:0] diff = ~(c0[16] & st == 1 & odde) ? diff1 : diff1[16] ? diffp : diffm;
   wire signed [16:0] adj = diff >>> gain;
   wire [16:0] phs = {1'b0, ph} - 17'd512 + ((due & (~rx | take)) ? {1'b0, per} : 17'd0) - ((rx & (e0 | e1)) ? adj : 17'd0);
   wire [15:0] phn = (rx & (e0 | e1) & hard) ? half - (e1 ? 16'd256 : 16'd512) : (rx & phs[16]) ? 16'd0 : phs[15:0];  // overdue = now

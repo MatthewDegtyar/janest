@@ -176,11 +176,12 @@ module table64 (input wire we, input wire [5:0] wa, input wire [8:0] wd, input w
 endmodule
 
 module fifo4 (input wire clk, rst_n, flush, push, input wire [31:0] d, input wire pop, output wire [31:0] q, output wire valid, full, last);   // last = room for one more
-    reg [31:0] m [0:3]; reg [2:0] w, r; assign q = m[r[1:0]]; assign valid = w != r; assign full = (w ^ r) == 3'd4; wire [2:0] n = w - r; assign last = n == 3'd3;
+    reg [31:0] m [0:3]; reg [2:0] w, r; reg some; assign q = m[r[1:0]]; assign valid = some;   // some: always w != r, kept ready
+    assign full = (w ^ r) == 3'd4; wire [2:0] n = w - r; assign last = n == 3'd3;
     always @(posedge clk) if (push & ~full) m[w[1:0]] <= d;
-    always @(posedge clk or negedge rst_n) if (!rst_n) begin w <= 0; r <= 0; end
-        else if (flush) begin w <= 0; r <= 0; end
-        else begin if (push & ~full) w <= w + 3'd1; if (pop & valid) r <= r + 3'd1; end
+    always @(posedge clk or negedge rst_n) if (!rst_n) begin w <= 0; r <= 0; some <= 0; end
+        else if (flush) begin w <= 0; r <= 0; some <= 0; end
+        else begin if (push & ~full) w <= w + 3'd1; if (pop & valid) r <= r + 3'd1; some <= push | (some & ~(pop & n == 3'd1)); end
 endmodule
 
 // One 512 x 32 memory shared by SERV's registers (words 224-255, they cannot wait), packets coming in, packets going out, SERV's bus, and command writes, in that order.
