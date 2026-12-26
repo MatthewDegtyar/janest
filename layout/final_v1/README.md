@@ -7,6 +7,8 @@ The engine itself is `src/pin_engine.v`. The host commands are listed at the top
 - `test/mutants.sh`: plants wiring bugs and checks that the tests notice
 - `build.sh NAME`: layout, into `runs/final_v1-NAME`
 - `precheck.sh NAME`, `power_check.py GDS`: Tiny Tapeout precheck, and supply connections to all four memories
+- `voltage_drop.sh FINAL_FOLDER [west|east] [straps]`: voltage at every cell, with the power straps Tiny Tapeout adds on top
+- `memory_overlap.py GDS [break]`: our metal over the memories touches only their own pins, which LVS cannot see
 
 Limits: two engines at most can use a recoding table at the same time. Write a program memory only while its engine is stopped.
 ui5-7 are the host port; uo7 carries host data while the port is selected and is an ordinary output otherwise.
