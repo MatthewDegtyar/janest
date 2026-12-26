@@ -21,6 +21,9 @@ module pin_engine (
     output wire [7:0]  evt_set, evt_clr,
     output wire [3:0]  xd_state,       // bit transducer table: the state picks a row of four entries, read combinationally
     input  wire [35:0] xd_row,
+    input  wire        push_wait, rx_full,               // PUSH waits for room in the queue when asked to
+    input  wire        c_own, c_init, c_en, c_b,         // a codec borrows the CRC unit
+    output wire        c_ok, c_lsb,
     output reg         late, halted,
     output wire        retire          // an instruction completes this clock
 );
@@ -68,7 +71,8 @@ module pin_engine (
     endcase
     wire pulling = is_fifo & ~a[10];
     wire stall = ~run | ~live | halted | (timed & early0) | (is_wait & ~hit & (~a[5] | early0))
-               | (pulling & ~a[9] & ~tx_valid) | (is_sig & a[4] & ~evt[a[2:0]]);
+               | (pulling & ~a[9] & ~tx_valid) | (is_sig & a[4] & ~evt[a[2:0]])
+               | (push_wait & rx_full & is_fifo & a[10]);
     assign retire = ~stall;
 
     // --- helpers ---
@@ -224,7 +228,7 @@ module pin_engine (
     reg  test;
     always @* case (a[6:4])
         3'd0: test = sync1[a[3:0]];
-        3'd1: test = crc == crc_res;
+        3'd1: test = c_ok;
         3'd2: test = mark;
         3'd3: test = mism;
         3'd4: test = ~early1;
@@ -235,7 +239,8 @@ module pin_engine (
 
     // --- CRC and parity ---
     wire crc_en = a[10] & (o_take | i_take);
-    wire crc_b = is_out ? oval[0] : ival[0];
+    wire crc_b = c_own ? c_b : is_out ? oval[0] : ival[0];
+    assign c_ok = crc == crc_res, c_lsb = crc[0];
     wire [31:0] crc_sh = (crc >> 1) ^ ((crc[0] ^ crc_b) ? crc_poly : 32'd0);
     wire par_out = o_take & (a[7:5] == 3'd0 | a[7:5] == 3'd4 | a[7:5] == 3'd5);
     wire par_in  = i_take & (a[7:5] == 3'd0 | a[7:5] == 3'd4);
@@ -289,6 +294,7 @@ module pin_engine (
                 3'd6: {othr, ithr} <= cfg_wdata[11:0];
                 default: ;
             endcase
+            if (c_own) begin if (c_init) crc <= crc_init; else if (c_en) crc <= crc_sh; end
             if (retire) dl <= dl_next;
             else if (run & ~halted & resync) dl <= {now, 8'd0} + half;
             if (!stall) begin
@@ -316,7 +322,7 @@ module pin_engine (
                 if (is_in & (a[7:5] == 3'd0 | a[7:5] == 3'd4) & (pr[0] ^ po1[outb])) mism <= 1'b1;
                 if (par_out) par <= par ^ ^oval;
                 if (par_in) par <= par ^ ^ival;
-                if (crc_en) crc <= crc_sh;
+                if (crc_en & ~c_own) crc <= crc_sh;
                 if (is_mov) case (a[5:3])
                     3'd0: x <= mval[15:0];
                     3'd1: y <= mval[15:0];

@@ -2,10 +2,11 @@
 import os, random, re, sys, pathlib, cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, Timer
-REPO = pathlib.Path(os.environ["REPO"]); sys.path[:0] = [str(REPO / "sw"), str(REPO / "docs/v2/model")]
+REPO = pathlib.Path(os.environ["REPO"]); sys.path[:0] = [str(REPO / "sw"), str(REPO / "sw/firmware"), str(REPO / "docs/v2/model")]
 from pe.asm import assemble
 from pe.sim import Engine, Sim
-from firmware import asm as rv
+from ping import asm as rv
+import ping, tables2, zlib, struct
 def eng(n, pins=(), xd=None, **k):
     t = (REPO / f"sw/programs/{n}.pasm").read_text()
     for a, b in pins: t = re.sub(rf"\b{a}\b", b, t)
@@ -162,3 +163,90 @@ async def ethernet_loop_and_live_reload(d):
     await h.reg(0, 6); await h.load(0, eng("uart_tx", **UART3)); await h.reg(1, owners({**{p: 3 for p in range(16)}, 0: 0, 5: 2})); await h.reg(0, 7); await h.cmd(3, 0x5A, 0); await ClockCycles(d.clk, 400)
     stop.append(1); await w; gaps = {b - a for a, b in zip(edges, edges[1:])}; assert gaps == {9} and len(edges) > 1000, gaps
     d._log.info(f"Ethernet frame looped back with its CRC; engine 2's clock kept {len(edges)} perfect edges while engine 0 was reprogrammed")
+
+MB, IP = bytes([0x3c, 1, 2, 3, 4, 5]), bytes([192, 168, 7, 1])
+def ck(b):
+    b += bytes(len(b) & 1); s = sum(struct.unpack(f"!{len(b)//2}H", b))
+    while s >> 16: s = (s & 0xffff) + (s >> 16)
+    return s ^ 0xffff
+def echo(kind, data, src, dst, smac, dmac, ident=0x1234, seq=7):
+    c = struct.pack("!BBHHH", kind, 0, 0, ident, seq) + data; c = c[:2] + struct.pack("!H", ck(c)) + c[4:]
+    h = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(c), 99, 0, 64, 1, 0, src, dst); f = dmac + smac + b"\x08\0" + h[:10] + struct.pack("!H", ck(h)) + h[12:] + c
+    return f + bytes(max(0, 60 - len(f)))
+def arp(op, smac, sip, tmac, tip, dst): return dst + smac + b"\x08\x06" + struct.pack("!HHBBH", 1, 0x800, 6, 4, op) + smac + sip + tmac + tip + bytes(18)
+async def cable(d, h, frame, rnd, jitter=8.0, ppm=1e-4, cut=None):
+    """One frame on ui0 as Manchester edges, each off by a random time. Written from the standard, not from our tables."""
+    f = b"\x55" * 7 + b"\xd5" + frame + zlib.crc32(frame).to_bytes(4, "little"); half = 50 * (1 + ppm); hs = []
+    for b in f[:cut]:
+        for i in range(8): q = b >> i & 1; hs += [1 - q, q]
+    hs += [1] * 6; now = 0.0; lv = 0
+    for k, v in enumerate(hs + [0]):
+        if v != lv:
+            t = 100 + k * half + rnd.uniform(-jitter, jitter); await Timer(round((t - now) * 1000), "ps"); now = t; lv = v; h.ui = h.ui & ~1 | v; h.put()
+async def pins(d, out, stop):
+    while not stop: await FallingEdge(d.clk); out.append(bits(d.uo) & 3)
+def frames(w):
+    """Frames found on the output pair, decoded without our tables: exactly 3 clocks a half bit, the pins opposite while sending."""
+    r = []; i = 0
+    while i < len(w):
+        if w[i] not in (1, 2): i += 1; continue
+        j = i
+        while j < len(w) and w[j] in (1, 2): j += 1
+        v = [x & 1 for x in w[i:j]]; i = j
+        if len(v) < 60: continue                                    # a link pulse
+        n = len(v)
+        while v[n - 1] == 1 and n > len(v) - 18: n -= 1
+        assert (len(v) - 18) % 6 == 0 and v[-18:] == [1] * 18, ("end of frame", len(v)); v = v[:-18]; b = []
+        for k in range(0, len(v), 6): x, y = v[k:k + 3], v[k + 3:k + 6]; assert len(set(x)) == len(set(y)) == 1 and x[0] != y[0], ("half bit", k); b.append(y[0])
+        by = bytes(sum(b[k + i] << i for i in range(8)) for k in range(0, len(b) - 7, 8)); assert by[:8] == b"\x55" * 7 + b"\xd5", by[:8]; r.append(by[8:])
+    return r
+async def network(d):
+    h = await begin(d); m = dict(zip(("M0", "M1", "M2", "M3", "M4", "M5"), ping.MAC)); rt, tt, r0, t0, c1, c2, poly, init, res = tables2.P["eth"]
+    await h.load(0, eng("clkgen", [("uo2", "uo5")], HALF=9)); await h.load(1, eng("eth_pkt_rx", MAX=510, **m)); await h.load(2, eng("eth_pkt_tx"))
+    for e in (1, 2):
+        for i, v in ((2, poly), (3, init), (4, res)): await h.cmd(1, v, e, i)
+    for k, t in enumerate((rt, tt)):
+        for i, w in enumerate(t): await h.cmd(2, i << 9 | w, i=k)
+    await h.cmd(1, 2 << 2 | 1 << 4 | (1 << 2 | 3 << 4) << 6 | (1 | 2 << 2) << 12 | 4 << 16 | 1 << 28, 3, 3); await h.cmd(1, 1, 3, 7)
+    for k, c in ((0, r0), (1, t0)):
+        await h.cmd(1, c1, 3, k * 4 + 1); await h.cmd(1, c2, 3, k * 4 + 2); await h.cmd(1, c, 3, k * 4)
+    img, _ = ping.image(); await h.reg(3, 0)
+    for i in range(0, len(img), 4): await h.cmd(6, int.from_bytes(img[i:i + 4].ljust(4, b"\0"), "little"))
+    await h.reg(1, owners({**{p: 3 for p in range(16)}, 0: 2, 1: 2, 5: 0})); await h.reg(0, 15); await Timer(20, "us"); return h
+async def steady(d, stop, edges):
+    last = None; t = 0
+    while not stop:
+        await FallingEdge(d.clk); t += 1; v = bits(d.uo) >> 5 & 1
+        if last is not None and v != last: edges.append(t)
+        last = v
+@cocotb.test()
+async def ping_with_no_host(d):
+    """Ethernet frames arrive on a pin; the chip alone answers ARP and ping, ignores the rest, and the third engine keeps its own protocol going."""
+    h = await network(d); rnd = random.Random(int(os.environ.get("PING_SEED", 1))); rb = lambda n: bytes(rnd.getrandbits(8) for _ in range(n)); wave = []; stop = []; edges = []
+    a = cocotb.start_soon(pins(d, wave, stop)); b = cocotb.start_soon(steady(d, stop, edges)); me, ip = ping.MAC, ping.IP; want = []
+    d1, d2, d3 = rb(56), rb(17), rb(130)
+    await cable(d, h, arp(1, MB, IP, bytes(6), ip, b"\xff" * 6), rnd); want.append(arp(2, me, ip, MB, IP, MB)); await Timer(250, "us")
+    await cable(d, h, echo(8, d1, IP, ip, MB, me), rnd); want.append(echo(0, d1, ip, IP, me, MB)); await Timer(12, "us")
+    await cable(d, h, echo(8, d2, IP, ip, MB, me), rnd); want.append(echo(0, d2, ip, IP, me, MB)); await Timer(600, "us")     # the second lands in the other slot while the first is answered
+    x = echo(8, d2, IP, ip, MB, me); bad = bytearray(x); bad[50] ^= 1
+    await cable(d, h, echo(8, d2, IP, ip, MB, me[:5] + b"\x77"), rnd); await Timer(15, "us")                                    # for somebody else
+    await cable(d, h, x, rnd, cut=40); await Timer(200, "us")                                                                 # cut off: its CRC is wrong
+    await cable(d, h, echo(8, d3, IP, ip, MB, me), rnd); want.append(echo(0, d3, ip, IP, me, MB)); await Timer(500, "us")
+    stop.append(1); await a; await b; got = frames(wave)
+    for g in got: assert zlib.crc32(g[:-4]).to_bytes(4, "little") == g[-4:], "CRC of a reply"
+    assert [g[:-4] for g in got] == want, (len(got), len(want), [g.hex() for g in got][:2], want[0].hex())
+    gaps = {q - p for p, q in zip(edges, edges[1:])}; assert gaps == {9} and len(edges) > 1000, gaps
+    st = await h.read(5); assert st & 0x6f == 0, hex(st)
+    d._log.info(f"answered {len(got)} of 6 frames, 2 rightly ignored; engine 0 kept {len(edges)} perfect edges")
+@cocotb.test()
+async def collision_sends_again(d):
+    """Somebody else talks while the chip is sending its reply: it must jam, stop, wait, and then send the whole reply again."""
+    h = await network(d); rnd = random.Random(5); wave = []; stop = []; a = cocotb.start_soon(pins(d, wave, stop)); data = bytes(range(100)); me, ip = ping.MAC, ping.IP
+    await cable(d, h, echo(8, data, IP, ip, MB, me), rnd); n0 = len(wave)
+    for _ in range(4000):
+        await ClockCycles(d.clk, 20)
+        if sum(x in (1, 2) for x in wave[n0:]) > 1500: break
+    else: assert 0, "no reply started"
+    await cable(d, h, bytes([7]) * 60, rnd); await Timer(1100, "us"); stop.append(1); await a; got = frames(wave); want = echo(0, data, ip, IP, me, MB)
+    assert len(got) == 2, len(got); assert zlib.crc32(got[0][:-4]).to_bytes(4, "little") != got[0][-4:] and len(got[0]) < len(want), "the first try must not look like a good frame"
+    assert got[1] == want + zlib.crc32(want).to_bytes(4, "little"), (got[1].hex(), want.hex()); d._log.info("collision: jammed after a part of the frame, then the whole reply sent right")

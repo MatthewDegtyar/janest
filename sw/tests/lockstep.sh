@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 B="${LOCKSTEP_BUILD:-$PWD/test/sim_build/lockstep}"; mkdir -p "$B"
 if [ ! -x "$B/Vlockstep_top" ] || [ -n "$(find src/pin_sync.v src/pin_engine.v test/lockstep -newer "$B/Vlockstep_top")" ]; then
-  verilator --cc --exe --build -O3 -CFLAGS -O2 --public-flat-rw -Wall -Wno-DECLFILENAME --Mdir "$B" --top-module lockstep_top src/pin_sync.v src/pin_engine.v test/lockstep/lockstep_top.v test/lockstep/main.cpp >"$B/build.log" 2>&1 || { cat "$B/build.log"; exit 1; }
+  verilator --cc --exe --build -O3 -CFLAGS -O2 --public-flat-rw -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY --Mdir "$B" --top-module lockstep_top src/pin_sync.v src/pin_engine.v test/lockstep/lockstep_top.v test/lockstep/main.cpp >"$B/build.log" 2>&1 || { cat "$B/build.log"; exit 1; }
 fi
 pids=(); export TRACE_DIR="$(mktemp -d)"; trap 'rm -r "$TRACE_DIR"' EXIT
 if [ $# = 0 ]; then                                          # a full run also replays 450 random programs

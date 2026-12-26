@@ -45,6 +45,7 @@ module lockstep_top (
         .evt_set(evt_set), .evt_clr(evt_clr),
         .xd_state(xd_state),
         .xd_row(xd_row),
+        .push_wait(1'b0), .rx_full(1'b0), .c_own(1'b0), .c_init(1'b0), .c_en(1'b0), .c_b(1'b0), .c_ok(), .c_lsb(),
         .late(late), .halted(halted),
         .retire(retire)
     );

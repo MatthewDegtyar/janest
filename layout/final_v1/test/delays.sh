@@ -27,7 +27,7 @@ iverilog -g2012 -gspecify -ginterconnect -Tmax -o "$Q/r.vvp" -s t "$Q/ruler.v" "
 build slow nom_slow_1p08V_125C max & a=$!; build fast nom_fast_1p32V_m40C min & b=$!; wait $a; wait $b
 run() { local d="$O/$1/$2.$3${4:+.$4ns}"; mkdir -p "$d"; rm -f "$d/sim.log"; while [ "$(jobs -rp | wc -l)" -ge 7 ]; do sleep 0.5; done
   (cd "$d"; CLK_NS="${4:-16.6}" COCOTB_TEST_FILTER="$2" vvp -M "$(cocotb-config --lib-dir)" -m "$(cocotb-config --lib-name vpi icarus)" ../tb.vvp +seed=$3 -sdf-warn >sim.log 2>&1) & }
-T=($(sed -n 's/^async def \([a-z_]*\)(d):$/\1/p' test/test.py | grep -vx begin)); bad=0
+T=($(sed -n '/^@cocotb.test()/{n;s/^async def \([a-z_]*\)(d):$/\1/p;}' test/test.py)); bad=0
 run slow three_protocols_at_once 1 8; for s in ${SEEDS:-1}; do for t in "${T[@]}"; do run slow $t $s; run fast $t $s; done; done; wait
 for c in slow fast; do for t in "${T[@]}"; do for s in ${SEEDS:-1}; do L="$O/$c/$t.$s/sim.log"
   if grep -q "PASS=1 FAIL=0" "$L"; then echo "PASS $c $t (random start $s)"; else echo "FAIL $c $t (random start $s)"; grep -E "Error|assert" "$L" | cut -c1-400 | head -4; bad=1; fi; done; done; done

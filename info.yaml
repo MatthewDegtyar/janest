@@ -19,6 +19,7 @@ project:
   source_files:
     - "project.v"
     - "pin_engine.v"
+    - "codec.v"
     - "pin_sync.v"
     - "sram_bb.v"
     - "serv/serv_aligner.v"

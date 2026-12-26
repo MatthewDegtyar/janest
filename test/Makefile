@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v pin_engine.v pin_sync.v $(patsubst $(SRC_DIR)/%,%,$(wildcard $(SRC_DIR)/serv/*.v))
+PROJECT_SOURCES = project.v codec.v pin_engine.v pin_sync.v $(patsubst $(SRC_DIR)/%,%,$(wildcard $(SRC_DIR)/serv/*.v))
 export REPO = $(abspath $(PWD)/..)
 
 # The memories are the PDK's own models, so the RTL tests need the PDK too

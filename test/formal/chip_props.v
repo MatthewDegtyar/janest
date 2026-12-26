@@ -3,33 +3,39 @@
 
 //@ fifo4
     // A second, simpler queue that always keeps its oldest word in slot 0. The two must agree for ever.
-    reg [31:0] s0, s1, s2, s3; reg [2:0] n; reg f_up = 0; always @(posedge clk) f_up <= 1; always @* if (!f_up) assume (!rst_n);
-    wire pu = push & (n != 4), po = pop & (n != 0); wire [2:0] at = n - po;
+    reg [31:0] s0, s1, s2, s3; reg [2:0] fn; reg f_up = 0; always @(posedge clk) f_up <= 1; always @* if (!f_up) assume (!rst_n);
+    wire pu = push & (fn != 4), po = pop & (fn != 0); wire [2:0] at = fn - po;
     always @(posedge clk) begin
         if (po) begin s0 <= s1; s1 <= s2; s2 <= s3; end
         if (pu) case (at) 0: s0 <= d; 1: s1 <= d; 2: s2 <= d; 3: s3 <= d; endcase
     end
-    always @(posedge clk or negedge rst_n) if (!rst_n) n <= 0; else n <= n + pu - po;
+    always @(posedge clk or negedge rst_n) if (!rst_n) fn <= 0; else fn <= flush ? 0 : fn + pu - po;
     wire [1:0] r1 = r[1:0] + 2'd1, r2 = r[1:0] + 2'd2, r3 = r[1:0] + 2'd3;
     always @* begin
-        F_COUNT: assert (n <= 4 && n == ((w - r) & 3'd7));
-        F_VALID: assert (valid == (n != 0)); F_FULL: assert (full == (n == 4)); F_OLDEST: assert (n == 0 || q == s0);
-        if (n > 1) F_KEEP1: assert (m[r1] == s1); if (n > 2) F_KEEP2: assert (m[r2] == s2); if (n > 3) F_KEEP3: assert (m[r3] == s3);
+        F_COUNT: assert (fn <= 4 && fn == ((w - r) & 3'd7));
+        F_VALID: assert (valid == (fn != 0)); F_FULL: assert (full == (fn == 4)); F_LAST: assert (last == (fn == 3)); F_OLDEST: assert (fn == 0 || q == s0);
+        if (fn > 1) F_KEEP1: assert (m[r1] == s1); if (fn > 2) F_KEEP2: assert (m[r2] == s2); if (fn > 3) F_KEEP3: assert (m[r3] == s3);
     end
 
 //@ ctl_port
     // Who gets the control memory, and that everyone is told the truth about it.
     reg f_up = 0; always @(posedge clk) f_up <= 1; always @* if (!f_up) assume (!rst_n);
-    wire bus = wb_stb & ~wb_ack, host = h_stb & ~h_ack; wire [31:0] lanes = {{8{wb_sel[3]}}, {8{wb_sel[2]}}, {8{wb_sel[1]}}, {8{wb_sel[0]}}};
+    reg f_pk; always @(posedge clk) f_pk <= rst_n & (f_in | f_out);                              // packets had the last clock, so this one is for the others
+    wire f_in = in_valid & ~rf & ~f_pk, f_out = sending & out_room & ~out_push & ~resend & ~rf & ~f_pk & ~in_valid, busy2 = rf | f_in | f_out; wire bus = wb_stb & ~wb_ack, host = h_stb & ~h_ack; wire [31:0] lanes = {{8{wb_sel[3]}}, {8{wb_sel[2]}}, {8{wb_sel[1]}}, {8{wb_sel[0]}}};
     always @* begin
-        if (we) M_REGWRITE: assert (m_en && m_we && m_a == 480 + rf_wa[6:2] && m_d[rf_wa[1:0]*8 +: 8] == rf_wd && m_bm == 32'hff << (8 * rf_wa[1:0]));
-        if (re & !we) M_REGREAD: assert (m_en && !m_we && m_a == 480 + rf_ra[6:2]);
-        if (!rf & bus) M_BUS: assert (m_en && m_we == wb_we && m_a == wb_a && (!wb_we || (m_d == wb_d && m_bm == lanes)));
-        if (!rf & !bus & host) M_HOST: assert (m_en && m_we && m_a == h_a && m_d == h_d && &m_bm);
-        if (!rf & !bus & !host) M_IDLE: assert (!m_en);
+        if (we) M_REGWRITE: assert (m_en && m_we && m_a == 224 + rf_wa[6:2] && m_d[rf_wa[1:0]*8 +: 8] == rf_wd && m_bm == 32'hff << (8 * rf_wa[1:0]));
+        if (re & !we) M_REGREAD: assert (m_en && !m_we && m_a == 224 + rf_ra[6:2]);
+        M_TAKEN: assert (in_pop == (in_valid & !rf & !f_pk));                                                          // an arriving word only ever waits for SERV's registers and for its turn
+        if (f_in & m_en) M_SLOT: assert (m_we && m_d == in_data && &m_bm && m_a[8] && (ring || (m_a[7] == slot && !full[slot])));  // packets stay in the upper half, in their own slot, never in one still in use
+        if (f_in & !ring & !full[slot] & !wp[7]) M_STORED: assert (m_en && m_a[6:0] == wp[6:0]);
+        if (f_out) M_SEND: assert (m_en && !m_we && m_a == sp);
+        if (!busy2 & bus) M_BUS: assert (m_en && m_we == wb_we && m_a == wb_a && (!wb_we || (m_d == wb_d && m_bm == lanes)));
+        if (!busy2 & !bus & host) M_HOST: assert (m_en && m_we && m_a == h_a && m_d == h_d && &m_bm);
+        if (!busy2 & !bus & !host) M_IDLE: assert (!m_en);
     end
     always @(posedge clk) if (f_up && rst_n && $past(rst_n)) begin
-        M_BUSACK: assert (wb_ack == $past(bus & !rf)); M_HOSTACK: assert (h_ack == $past(host & !bus & !rf)); M_ONEACK: assert (!(wb_ack & h_ack));
+        M_BUSACK: assert (wb_ack == $past(bus & !busy2)); M_HOSTACK: assert (h_ack == $past(host & !bus & !busy2)); M_ONEACK: assert (!(wb_ack & h_ack)); M_SENT: assert (out_push == $past(f_out));
+        if ($past(send_we)) M_START: assert (sp == $past(send_d[8:0]) && sl == $past(send_d[16:9])); else if ($past(resend)) M_AGAIN: assert (sp == $past(s0) && sl == $past(sn));
         if ($past(re & !we)) M_REGDATA: assert (rf_rd == ($past(rf_ra[6:2]) == 0 ? 8'd0 : m_q[$past(rf_ra[1:0])*8 +: 8]));
     end
 
@@ -40,16 +46,21 @@
     always @* if (f_gap < `GAP || f_end) assume (!(~cs[1] & up));
     reg [9:0] f_bits; always @(posedge clk) f_bits <= (!rst_n | cs[1]) ? 0 : (up & f_bits != 1023) ? f_bits + 1 : f_bits;      // clock edges since select went low
     // --- pins: what each one does now follows only from last clock's owner, its engine, and the open-drain setting ---
-    reg [15:0] want_o, want_e, nobody; integer f;
+    reg [15:0] want_o, want_e, nobody, cod; integer f, c; reg [3:0] pin0, pin1;
     always @* for (f = 0; f < 16; f = f + 1) begin
         case (own[2*f +: 2]) 0: {want_o[f], want_e[f]} = {po[f], pe[f]}; 1: {want_o[f], want_e[f]} = {po[16+f], pe[16+f]}; 2: {want_o[f], want_e[f]} = {po[32+f], pe[32+f]}; 3: {want_o[f], want_e[f]} = 0; endcase
-        nobody[f] = own[2*f +: 2] == 3;
+        nobody[f] = own[2*f +: 2] == 3; want_e[f] = want_e[f] & ~(od[f] & want_o[f]); cod[f] = 0;
+        for (c = 0; c < 2; c = c + 1) begin                               // a sending codec has its own pin, or pin and the next one, whoever owns them
+            pin0 = rt[19 + 4*c +: 4]; pin1 = pin0 + 1;
+            if (con[c] && pin0 == f) begin want_o[f] = cout[2*c]; want_e[f] = 1; cod[f] = 1; end
+            if (con[c] && rt[27 + c] && pin1 == f) begin want_o[f] = cout[2*c + 1]; want_e[f] = 1; cod[f] = 1; end
+        end
     end
     always @(posedge clk) if (f_up) begin
         if (!rst_n || !$past(rst_n)) P_RESET: assert (qo == 0 && qe == 0);        // reset lets go of every pin at once
         else begin
-            P_LEVEL: assert (qo == $past(want_o)); P_DRIVE: assert (qe == $past(want_e & ~(od & want_o)));
-            P_NOBODY: assert (($past(nobody) & (qo | qe)) == 0); P_OPENDRAIN: assert (($past(od) & qe & qo) == 0);
+            P_LEVEL: assert (qo == $past(want_o)); P_DRIVE: assert (qe == $past(want_e));
+            P_NOBODY: assert (($past(nobody & ~cod) & (qo | qe)) == 0); P_OPENDRAIN: assert (($past(od & ~cod) & qe & qo) == 0);
         end
     end
     always @* begin P_OUT: assert (uio_out == qo[15:8] && uio_oe == qe[15:8] && uo_out[6:0] == qo[6:0]); P_HOSTOUT: assert (uo_out[7] == (cs[1] ? qo[7] : so[31])); end
@@ -71,6 +82,7 @@
         if (eack && est && ewe) C_SERVTOLD: assert (f_done);                                        // and only then reported as done
         if ($past(eack)) C_SERVDROPS: assert (!est);                                                // the real SERV lets go straight after the answer
         C_OWNER: assert (own == $past(own) || ($past(stb) && $past(op) == 4 && $past(idx) == 1 && own == $past(cd)));
+        C_ROUTE: assert (rt == $past(rt) || ($past(stb) && $past(op) == 1 && $past(ce) == 3 && $past(idx) == 3 && rt == $past(cd[28:0])));
         C_BOUND: assert (f_wait <= `BOUND);
     end
     // --- the real SERV never reads and writes its registers in the same clock, which the shared memory could not do ---
