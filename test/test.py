@@ -31,7 +31,7 @@ class Host:
         if table is not None:
             for i, w in enumerate(e.xt): await s.cmd(2, i << 9 | w, i=table)
 async def begin(d):
-    cocotb.start_soon(Clock(d.clk, 16.6, "ns").start()); h = Host(d); d.uio.value = 0xff; d.loop.value = 0; d.rst_n.value = 0
+    cocotb.start_soon(Clock(d.clk, float(os.environ.get("CLK_NS", "16.6")), "ns").start()); h = Host(d); d.uio.value = 0xff; d.loop.value = 0; d.rst_n.value = 0
     await ClockCycles(d.clk, 5); await Timer(3, "ns"); d.rst_n.value = 1; await ClockCycles(d.clk, 5); return h
 async def watch(d, pins, n, out, od=0):
     """Edges on the given nets (16-23 = outputs, 8-15 = two-way) for n clocks."""

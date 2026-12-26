@@ -10,4 +10,7 @@ module tb; reg clk = 0, rst_n = 0; reg [7:0] ui = 8'h41, uio = 8'hff; wire [7:0]
    , .VPWR(VPWR), .VGND(VGND)
 `endif
   );
+`ifdef SDF
+  initial $sdf_annotate(`SDF, dut);
+`endif
 endmodule
