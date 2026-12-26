@@ -7,7 +7,7 @@ module pin_engine (
     input  wire [30:0] ticks, ticks_n, // free-running clock count, shared by all engines, and its value after the next clock
     output wire [7:0]  imem_addr,      // address for the next clock (synchronous memory)
     input  wire [15:0] imem_data,
-    input  wire [15:0] sync0, sync1, sync2,   // pins from pin_sync, one clock ahead, now and one clock ago: ui on 7:0, uio on 15:8
+    input  wire [15:0] sync1, sync2,   // pins from pin_sync, now and one clock ago: ui on 7:0, uio on 15:8
     output reg  [15:0] pout, poe,      // uo on 7:0, uio on 15:8
     input  wire        cfg_we,
     input  wire [2:0]  cfg_addr,
@@ -38,12 +38,11 @@ module pin_engine (
     function [43:0] shape(input [7:0] w); reg [5:0] k; begin k = w[7:5] == 3'd4 ? 6'd1 : {w[4:0] == 0, w[4:0]}; shape = {k, 6'd32 - k, 32'hffffffff >> (6'd32 - k)}; end endfunction
 `ifdef PREDECODE_COMB
     wire [5:0] bn, bn32; wire [31:0] bmask; assign {bn, bn32, bmask} = shape(ir[7:0]);
-    wire [7:0] msel = 8'd1 << ir[2:0]; wire [15:0] now = ticks[{1'b0, pre} +: 16], pr = ror(sync1, inb);
+    wire [7:0] msel = 8'd1 << ir[2:0]; wire [15:0] now = ticks[{1'b0, pre} +: 16];
 `else
     reg [5:0] bn, bn32; reg [31:0] bmask;
     reg [7:0] msel;                      // MOV's source, one wire each, also worked out during the fetch
     reg [15:0] now;                      // the clock count as this engine sees it: always ticks shifted right by pre
-    reg [15:0] pr;                       // the pins as this engine sees them: always sync1 turned so that its first input pin is bit 0
 `endif
     reg [23:0] dl, per;                // 16.8 fixed point
     reg [3:0]  outb, inb, sidep, jmpp, pre, xs;
@@ -58,7 +57,7 @@ module pin_engine (
     wire timed = a[11] & ~is_wait & ~is_ldi & ~is_adv;
 
     // --- deadline ---
-    wire        resync = asyn & (pr[0] ^ sync2[inb]);
+    wire        resync = asyn & (sync1[inb] ^ sync2[inb]);
     wire [23:0] half = {1'b0, per[23:1]};
     wire [15:0] dist0 = dl[23:8] - now;
     wire        early0 = resync ? half[23:8] != 0 : dist0 != 0 & ~dist0[15];
@@ -82,6 +81,7 @@ module pin_engine (
     function [15:0] rol(input [15:0] v, input [3:0] n); rol = (v << n) | (v >> (5'd16 - {1'b0, n})); endfunction
     function [15:0] ror(input [15:0] v, input [3:0] n); ror = (v >> n) | (v << (5'd16 - {1'b0, n})); endfunction
     function [31:0] rev(input [31:0] v); integer i; for (i = 0; i < 32; i = i + 1) rev[i] = v[31 - i]; endfunction
+    wire [15:0] pr  = ror(sync1, inb);
     wire [5:0]  n   = {a[4:0] == 0, a[4:0]};
     wire        obit = omsb ? osr[31] : osr[0];
 
@@ -126,7 +126,6 @@ module pin_engine (
     wire [31:0] mval = (a[7] ? rev(msrc) : msrc) ^ {32{a[6]}};
 
 `ifndef PREDECODE_COMB
-    wire ldi_now = run & live & ~halted & is_ldi;            // LDI never waits, so this is all of its stall
     wire [15:0] now_ldi = ticks_n[{1'b0, a[3:0]} +: 16], now_run = ticks_n[{1'b0, cfg_we & cfg_addr == 3'd0 ? cfg_wdata[19:16] : pre} +: 16];
 `endif
 
@@ -273,7 +272,7 @@ module pin_engine (
             pout <= 0; poe <= 16'h00ff;
             {ir, live, fpc} <= 0;
 `ifndef PREDECODE_COMB
-            {bn, bn32, bmask} <= shape(8'd0); msel <= 8'd1; now <= 16'd0; pr <= 16'd0;
+            {bn, bn32, bmask} <= shape(8'd0); msel <= 8'd1; now <= 16'd0;
 `endif
         end else begin
             fpc <= imem_addr;
@@ -281,8 +280,8 @@ module pin_engine (
             else if (!hold) begin ir <= imem_data; pc <= fpc; live <= ~wrong; end
 `ifndef PREDECODE_COMB
             if (run & ~hold) begin {bn, bn32, bmask} <= shape(imem_data[7:0]); msel <= 8'd1 << imem_data[2:0]; end
-            now <= ldi_now & a[11:8] == 4'hb ? now_ldi : now_run;
-            pr <= ror(sync0, ldi_now & a[11:8] == 4'h8 ? a[7:4] : cfg_we & cfg_addr == 3'd0 ? cfg_wdata[7:4] : inb);
+            // pre can change on this very clock. Both answers are made ready, so the late-arriving stall only picks one
+            now <= ~stall & is_ldi & a[11:8] == 4'hb ? now_ldi : now_run;
 `endif
             if (cfg_we) case (cfg_addr)
                 3'd0: {omsb, imsb, asyn, xw2, apull, apush, pre, jmpp, sidep, inb, outb} <= cfg_wdata[25:0];
@@ -385,9 +384,7 @@ module pin_engine (
 `ifdef PREDECODE_CHECK
     reg [30:0] f_t; always @(posedge clk) f_t <= rst_n ? ticks_n : 31'd0;       // the chip's counter: ticks becomes ticks_n, and is 0 after reset
     always @* assume (ticks == f_t);
-    reg [15:0] f_s; always @(posedge clk) f_s <= rst_n ? sync0 : 16'd0;          // and pin_sync's sync1 is sync0 a clock later
-    always @* assume (sync1 == f_s);
-    always @* assert ({bn, bn32, bmask} == shape(ir[7:0]) && msel == 8'd1 << ir[2:0] && now == ticks[{1'b0, pre} +: 16] && pr == ror(sync1, inb));
+    always @* assert ({bn, bn32, bmask} == shape(ir[7:0]) && msel == 8'd1 << ir[2:0] && now == ticks[{1'b0, pre} +: 16]);
 `endif
 endmodule
 `default_nettype wire

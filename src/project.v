@@ -68,12 +68,12 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
             if (x3 & idx == 3'd7) {ring, pk} <= cd[1:0];
         end
     // --- engines, each with its queues ---
-    wire [15:0] s0, s1, s2; reg [30:0] ticks; wire [30:0] ticks_n = ticks + 31'd1; reg [7:0] evt; wire [47:0] po, pe, ir; wire [23:0] pc, es, ec; wire [11:0] xi; wire [107:0] xe;
+    wire [15:0] s1, s2; reg [30:0] ticks; wire [30:0] ticks_n = ticks + 31'd1; reg [7:0] evt; wire [47:0] po, pe, ir; wire [23:0] pc, es, ec; wire [11:0] xi; wire [107:0] xe;
     wire [95:0] head; wire [2:0] rxv, txfull, late, halted, retire, pw;
     wire [15:0] pads = {uio_in, ui_in}; wire [1:0] cact, cinit, cen, cbit, con, cbusy, cerr, crxp, ctxp; wire [31:0] crxw; wire [3:0] cout; wire [7:0] cst; wire [2:0] eok, elsb;
     wire outp, inpop, slot_free, sending; wire [1:0] full; wire [15:0] words; wire [31:0] mq; reg [7:2] esq; wire flush = pk & esq[2];
     wire [7:0] evu = {pk ? slot_free : evt[7], evt[6:0]};
-    pin_sync ps (.clk(clk), .rst_n(rst_n), .pins({uio_in, ui_in}), .sync0(s0), .sync1(s1), .sync2(s2));
+    pin_sync ps (.clk(clk), .rst_n(rst_n), .pins({uio_in, ui_in}), .sync1(s1), .sync2(s2));
     always @(posedge clk or negedge rst_n)
         if (!rst_n) begin ticks <= 0; evt <= 0; esq <= 0; end
         else begin esq <= es[7:2] | es[15:10] | es[23:18]; ticks <= ticks_n; evt <= (evt & ~(ec[7:0] | ec[15:8] | ec[23:16] | {4'd0, g & idx == 3'd7 & cd[2], 3'd0})) | es[7:0] | es[15:8] | es[23:16]; end
@@ -91,7 +91,7 @@ module tt_um_matthewdegtyar_protocol_emulator (input wire [7:0] ui_in, output wi
         always @(posedge clk) rd1 <= rd;
         fifo4 txq (.clk(clk), .rst_n(rst_n), .flush(flush & from == 2'd1), .push(txp), .d(from == 2'd0 ? cd : from == 2'd1 ? mq : {16'd0, crxw[from[0]*16 +: 16]}), .pop(tpop), .q(td), .valid(tv), .full(txfull[e]), .last(tlast));
         fifo4 rxq (.clk(clk), .rst_n(rst_n), .flush(1'b0), .push(rpush1), .d(rd1), .pop(rxp), .q(head[e*32 +: 32]), .valid(rxv[e]), .full(rfull), .last(last));
-        pin_engine pin (.clk(clk), .rst_n(rst_n), .run(run[e]), .ticks(ticks), .ticks_n(ticks_n), .imem_addr(pc[e*8 +: 8]), .imem_data(ir[e*16 +: 16]), .sync0(s0), .sync1(s1), .sync2(s2),
+        pin_engine pin (.clk(clk), .rst_n(rst_n), .run(run[e]), .ticks(ticks), .ticks_n(ticks_n), .imem_addr(pc[e*8 +: 8]), .imem_data(ir[e*16 +: 16]), .sync1(s1), .sync2(s2),
             .pout(po[e*16 +: 16]), .poe(pe[e*16 +: 16]), .cfg_we(me & op == 3'd1), .cfg_addr(idx), .cfg_wdata(cd), .tx_valid(tv), .tx_data(td), .tx_pop(tpop),
             .rx_push(rpush), .rx_data(rd), .evt(evu), .evt_set(es[e*8 +: 8]), .evt_clr(ec[e*8 +: 8]), .xd_state(xi[e*4 +: 4]), .xd_row(xe[e*36 +: 36]),
             .push_wait(rt[16 + e]), .rx_full(rfull | (last & rpush1)), .c_own(|lend), .c_init(|(lend & cinit)), .c_en(|(lend & cen)), .c_b(|(lend & cbit)), .c_ok(eok[e]), .c_lsb(elsb[e]),
