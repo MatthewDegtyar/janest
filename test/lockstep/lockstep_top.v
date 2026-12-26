@@ -28,7 +28,7 @@ module lockstep_top (
     pin_engine engine (
         .clk(clk), .rst_n(rst_n),
         .run(run),
-        .ticks(ticks),
+        .ticks(ticks), .ticks_n(ticks + 31'd1),
         .imem_addr(imem_addr),
         .imem_data(imem_data),
         .sync1(sync1), .sync2(sync2),
