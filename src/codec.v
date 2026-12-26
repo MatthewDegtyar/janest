@@ -17,8 +17,10 @@ module codec (input wire clk, rst_n, input wire cfg_we, input wire [1:0] cfg_a, 
     else if (cfg_we) case (cfg_a) 0: c0 <= cfg_d; 1: c1 <= cfg_d; default: c2 <= cfg_d[14:0]; endcase
   wire rx = c0[1:0] == 1, tx = c0[1:0] == 2;
   reg [6:0] ne;                                            // edges seen since the first, up to 64
-  wire [2:0] gmax = c2[13:11], gnow = ne[6] ? 3'd6 : ne[5] ? 3'd5 : ne[4] ? 3'd4 : ne[3] ? 3'd3 : ne[2] ? 3'd2 : 3'd1;
-  wire [2:0] gain = gmax < gnow ? gmax : gnow;             // follow 1/2^gain of each edge's error: averages at first, then holds at gmax
+  wire idle = st == 0;
+  function [2:0] pickgain(input [2:0] gmax, input [6:0] ne); reg [2:0] gnow; begin
+    gnow = ne[6] ? 3'd6 : ne[5] ? 3'd5 : ne[4] ? 3'd4 : ne[3] ? 3'd3 : ne[2] ? 3'd2 : 3'd1; pickgain = gmax < gnow ? gmax : gnow; end endfunction
+  // follow 1/2^gain of each edge's error: averages at first, then holds at gmax
   wire msb = c0[15]; wire [3:0] xs0 = c0[21:18], quiet = c0[25:22];
   wire dead = still == quiet & quiet != 15;                // no edge for this many symbols (15 = never)
   wire end_mark = c0[26], need_sync = c0[27], sync_mark = c0[28], edge_b = c0[29];
@@ -30,10 +32,24 @@ module codec (input wire clk, rst_n, input wire cfg_we, input wire [1:0] cfg_a, 
   always @(negedge clk or negedge rst_n) if (!rst_n) n0 <= 0; else n0 <= raw;
   always @(posedge clk or negedge rst_n) if (!rst_n) {n1, n2, p0, p1, last} <= 0;
     else begin n1 <= n0; n2 <= n1; p0 <= raw; p1 <= p0; last <= p1; end
+`ifdef PREDECODE_COMB
+  wire [2:0] gain = pickgain(c2[13:11], ne);
   wire e0 = (n2[0] ^ last[0]) | (edge_b & (n2[1] ^ last[1])), e1 = ((p1[0] ^ n2[0]) | (edge_b & (p1[1] ^ n2[1]))) & ~e0;
+`else
+  // e0, e1: an edge just before the older or the newer of the two samples. They and gain are worked out a clock early and stored
+  reg [2:0] gain; reg e0, e1;
+  wire [6:0] ne_n = idle ? 7'd0 : (e0 | e1) & ~ne[6] ? ne + 7'd1 : ne;
+  wire edge_n = cfg_we & cfg_a == 0 ? cfg_d[29] : edge_b;
+  wire e0n = (n1[0] ^ p1[0]) | (edge_n & (n1[1] ^ p1[1])), e1n = (p0[0] ^ n1[0]) | (edge_n & (p0[1] ^ n1[1]));
+  always @(posedge clk or negedge rst_n) if (!rst_n) begin gain <= 3'd0; e0 <= 1'b0; e1 <= 1'b0; end
+    else begin e0 <= e0n; e1 <= e1n & ~e0n; gain <= pickgain(cfg_we & cfg_a[1] ? cfg_d[13:11] : c2[13:11], ne_n); end
+`endif
+`ifdef PREDECODE_CHECK
+  always @* assert (gain == pickgain(c2[13:11], ne) && e0 == ((n2[0] ^ last[0]) | (edge_b & (n2[1] ^ last[1]))) && e1 == (((p1[0] ^ n2[0]) | (edge_b & (p1[1] ^ n2[1]))) & ~e0));
+`endif
   // timing: ph = half clocks from the older sample to the next sampling point
     wire [15:0] half = {1'b0, per[15:1]};
-  wire idle = st == 0, hard = gain == 0 | idle;
+  wire hard = gain == 0 | idle;
   wire due = ph[15:9] == 0;
   wire take = rx & ~idle & due & ~(gain == 0 & (e0 | (e1 & ph[8])));
   // The error, in one sum: ph - half, less 256 for an edge in the newer sample, plus a period if that would come before the last sampling point

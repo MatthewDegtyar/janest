@@ -6,7 +6,7 @@ python3 - "$T" <<'P'
 import sys, re
 s = open("src/pin_engine.v").read(); n = len(s)
 s = re.sub(r"    input  wire        push_wait.*?c_ok, c_lsb,\n", "", s, count=1, flags=re.S); assert len(s) < n
-s = s.replace("ticks, ticks_n, //", "ticks, //", 1)
+s = s.replace("ticks, ticks_n, //", "ticks, //", 1).replace("sync0, sync1, sync2,", "sync1, sync2,", 1)
 s = s.replace("    // --- state ---", "    wire push_wait = 0, rx_full = 0, c_own = 0, c_init = 0, c_en = 0, c_b = 0, c_ok;\n    // --- state ---", 1).replace(", c_lsb = crc[0]", "")
 assert s.count("dl_inc = per;") == 1
 open(sys.argv[1] + "/off.v", "w").write(s); open(sys.argv[1] + "/bug.v", "w").write(s.replace("dl_inc = per;", "dl_inc = per ^ 24'd1;"))

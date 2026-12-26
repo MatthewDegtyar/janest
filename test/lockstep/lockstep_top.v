@@ -23,15 +23,15 @@ module lockstep_top (
     output wire         late, halted,
     output wire         retire
 );
-    wire [15:0] sync1, sync2;
-    pin_sync sync (.clk(clk), .rst_n(rst_n), .pins(pins), .sync1(sync1), .sync2(sync2));
+    wire [15:0] sync0, sync1, sync2;
+    pin_sync sync (.clk(clk), .rst_n(rst_n), .pins(pins), .sync0(sync0), .sync1(sync1), .sync2(sync2));
     pin_engine engine (
         .clk(clk), .rst_n(rst_n),
         .run(run),
         .ticks(ticks), .ticks_n(ticks + 31'd1),
         .imem_addr(imem_addr),
         .imem_data(imem_data),
-        .sync1(sync1), .sync2(sync2),
+        .sync0(sync0), .sync1(sync1), .sync2(sync2),
         .pout(pout), .poe(poe),
         .cfg_we(cfg_we),
         .cfg_addr(cfg_addr),
