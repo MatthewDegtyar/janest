@@ -36,18 +36,25 @@ module codec (input wire clk, rst_n, input wire cfg_we, input wire [1:0] cfg_a, 
   wire idle = st == 0, hard = gain == 0 | idle;
   wire due = ph[15:9] == 0;
   wire take = rx & ~idle & due & ~(gain == 0 & (e0 | (e1 & ph[8])));
-  // The error, in one sum: ph - half, less 256 for an edge in the newer sample, plus a period if that would come before the last sampling point
-  wire early = e1 & ph[15:8] == 0;
-  wire [16:0] mid = early ? {1'b0, half} + {16'd0, per[0]} : ~{1'b0, half} + 17'd1;
-  wire signed [16:0] diff1 = {1'b0, ph} + mid - (e1 ? 17'd256 : 17'd0);
   // While hunting, c0[16] says preamble edges come every 2 symbols, so measure against every second one. That doubles
   // the error the loop can tell apart. odd = one symbol sampled since the last expected edge.
   reg odd; wire odde = odd ^ (e1 & take & ~ph[8]);
-  // both corrections are worked out beside it, so its sign only has to pick one
-  wire signed [16:0] diffp = {1'b0, ph} + mid - (e1 ? 17'd256 : 17'd0) + {1'b0, per}, diffm = {1'b0, ph} + mid - (e1 ? 17'd256 : 17'd0) - {1'b0, per};
-  wire signed [16:0] diff = ~(c0[16] & st == 1 & odde) ? diff1 : diff1[16] ? diffp : diffm;
+  // add with the upper parts worked out for both carries, so the carry only has to pick (a carry-select adder)
+  function [16:0] add(input [16:0] a, b, input c); reg [5:0] l; reg [6:0] m0, m1; reg [5:0] h0, h1; reg k; begin
+    l = {1'b0, a[4:0]} + {1'b0, b[4:0]} + {5'd0, c}; m0 = {1'b0, a[10:5]} + {1'b0, b[10:5]}; m1 = {1'b0, a[10:5]} + {1'b0, b[10:5]} + 7'd1;
+    h0 = a[16:11] + b[16:11]; h1 = a[16:11] + b[16:11] + 6'd1; k = l[5] ? m1[6] : m0[6]; add = {k ? h1 : h0, l[5] ? m1[5:0] : m0[5:0], l[4:0]}; end endfunction
+  // The error is ph - half, less 256 for an edge in the newer sample, plus a period if that would come before the last sampling point
+  // (early), and plus or minus a period for the odd preamble edges. All four possible answers are worked out at once, then one is picked.
+  wire early = e1 & ph[15:8] == 0;
+  wire [16:0] a = {e1 ? {1'b0, ph[15:8]} - 9'd1 : {1'b0, ph[15:8]}, ph[7:0]}, hp = {1'b0, half}, pp = {1'b0, per};   // per = 2 half + per[0]
+  wire [16:0] xp = a ^ hp ^ pp, cp = {(a[15:0] & hp[15:0]) | (a[15:0] & pp[15:0]) | (hp[15:0] & pp[15:0]), 1'b0};   // a + half + per as two numbers
+  wire [16:0] xm = a ^ hp ^ pp, cm = {(a[15:0] & ~hp[15:0]) | (a[15:0] & ~pp[15:0]) | (~hp[15:0] & ~pp[15:0]), 1'b1};   // a - half - per - 1, the same way
+  wire [16:0] tm = add(xm, cm, 1'b1), t0 = add(a, ~hp, 1'b1), t1 = add(a, hp, per[0]), t2 = add(xp, cp, per[0]);     // less half less per, less half, plus half, plus half plus per
+  wire fix = c0[16] & st == 1 & odde;
+  wire signed [16:0] diff = early ? (~fix ? t1 : t1[16] ? t2 : t0) : (~fix ? t0 : t0[16] ? t1 : tm);
   wire signed [16:0] adj = diff >>> gain;
-  wire [16:0] phs = {1'b0, ph} - 17'd512 + ((due & (~rx | take)) ? {1'b0, per} : 17'd0) - ((rx & (e0 | e1)) ? adj : 17'd0);
+  wire [16:0] base = {{1'b0, ph[15:9]} - 8'd1, ph[8:0]}, perq = (due & (~rx | take)) ? {1'b0, per} : 17'd0, q = add(base, perq, 1'b0);
+  wire turn = rx & (e0 | e1); wire [16:0] phs = add(q, turn ? ~adj : 17'd0, turn);
   wire [15:0] phn = (rx & (e0 | e1) & hard) ? half - (e1 ? 16'd256 : 16'd512) : (rx & phs[16]) ? 16'd0 : phs[15:0];  // overdue = now
   // receive
   reg sv; reg [1:0] sy; reg [7:0] sr; reg [2:0] nb; reg bdone, bd2, okl, got;
