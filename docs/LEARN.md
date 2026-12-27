@@ -93,3 +93,15 @@ could run a command twice. The tests missed it because our test host never does 
 
 1. Why do we also plant bugs and check that the proof fails?
 2. What does the host have to promise for these proofs to hold?
+
+## Version 2: why codecs, and what limits a layout
+
+- **Why a codec.** At 10 Mbit/s an engine has 6 clocks per bit, too few to also find the sender's clock in a jittery signal. The codec does that part and hands over whole
+  bytes, leaving the engine 48 clocks for each one. It is still not an Ethernet block: its line code is a table that is loaded.
+- **Why averaging.** One edge can be early or late. Restarting the bit clock on each edge copies that error; following a small part of it (1/32) averages it out.
+- **Wires are slow, not only gates.** After routes were planned, paths lost 3 to 6 ns. A long wire takes charge to switch, and a small gate delivers it slowly.
+- **Too much caution can hurt.** Reserving 20% of the wiring space made the router send wires on detours five times too long. Reserving 10% fixed it.
+
+1. Why is a codec with a loadable table within the rule "never hardwire one protocol"?
+2. Why do we check speed at 125 °C and low voltage, but hold at -40 °C and high voltage?
+3. The gate-level tests pass. What do the same tests with real delays add?

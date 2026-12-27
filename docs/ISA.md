@@ -42,8 +42,8 @@ the instruction runs at once and sets `late`. `from n` sets the deadline to now 
 | `add x/y,n`, `cmp x/y,n`, `xy add/sub/xor/and/eq/lt` | Arithmetic |
 | `tst [!]pin/crc/mark/mism/expired/tx/evt/par` | Put a test result in `f` |
 | `misc crc,par,mism,isr,osr,f0,f1`, `xds n`, `halt` | Resets, transducer state, stop |
-| `pull n [nb]`, `push` | Host queues. `nb` = don't wait, set `f` if empty |
-| `sig set/clear/wait/waitclr n` | Flags shared between engines |
+| `pull n [nb]`, `push` | Queues. They connect to the host, or by a setting to a codec or the packet memory. `nb` = don't wait, set `f` if empty. Another setting makes `push` wait when its queue is full |
+| `sig set/clear/wait/waitclr n` | Flags shared between engines. In packet mode flags 2 to 7 belong to the packet memory (see `src/project.v`) |
 
 `out`, `in`, `set`, `mov` and `nop` can also set one side pin in the same clock (`side0`, `side1`), which
 is how clocks are made. `crc` on `out` or `in` feeds the bit to the CRC unit.

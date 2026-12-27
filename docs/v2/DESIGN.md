@@ -1,8 +1,12 @@
 # Version 2 design: answer an Ethernet ping with no host
 
-Status: **proposal, 2026-12-23. Nothing here is in `src/`.** The numbers come from throwaway models in `model/`,
+Status: **built, 2026-12-27.** The design is in `src/`, laid out, and passes its checks: see [status](../STATUS.md). It has not been tried on a real network.
+This page is the study that came first, kept as written. Three things differ in the chip: it is 67.6% full, not an estimate; the codec's clock-recovery sum uses faster adders; and
+packets give up one clock to a waiting SERV or host after each access.
+
+**As studied on 2026-12-23:** the numbers come from throwaway models in `model/`,
 rerun with `SERV=<serv checkout> model/run_all.sh` and `model/prove_same.sh`. The blocks were tested one at a time, each one's real output
-feeding the next. They have **not** been joined into one chip, laid out, or tried on a real network.
+feeding the next. At that point they had not been joined into one chip.
 
 ![Blocks and memory map](diagram.png)
 
@@ -123,10 +127,8 @@ CAN gains nothing: its CRC and acknowledge bits do not line up with bytes, so it
 
 ## Not solved or not tested
 
-- The queue routing and the pin overlay were only sized. Joining the blocks may show new problems.
 - **Outside parts** (allowed by decision 13, they only change voltages; all protocol work is on the chip): the pins cannot connect to a network cable directly. A transformer and a line receiver are needed, and the board clock
   must be within 0.01%. I found no figure for the board's crystal.
 - Half duplex: a collision is noticed when the other side's frame start arrives, then we jam and retry. Only the program was simulated, and it never gives up.
-- The 60 MHz clock is still unproven, for this and for v1.
 
 Jitter limit: [UNH-IOL MAU test suite](https://www.iol.unh.edu/sites/default/files/testsuites/ethernet/CL14_MAU/MAU_Test_Suite_v5.2.pdf), receiver tests. SERV is by Olof Kindgren (ISC licence), not copied here.

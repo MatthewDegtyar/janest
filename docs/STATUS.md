@@ -1,6 +1,31 @@
 # Status
 
-Updated 2026-12-26. The full-chip layout and its official build are near the end of the tables below.
+Updated 2026-12-27. **Version 2 is laid out and passes every local check (next section).** Its official GitHub build has not been run. Version 1 passed the official build and stays as the fallback.
+
+## Version 2: the whole chip with two codecs and packet memory
+
+Layout `v2final`, built in one run from the committed settings (commit `56fe8f9`). Picture: `diagrams/final_v2.png`.
+
+| Check | Result | Evidence level |
+|---|---|---|
+| Protocol programs | 91 of 91 pass | Simulated, Python model |
+| Same runs replayed in the Verilog engine | 592 of 592 traces match. The 2 DCF77 traces are too long to replay | Simulated, RTL |
+| Whole-chip tests: three protocols at once, SERV in charge, Ethernet loop with live reload, answering a ping with no host, sending again after a collision | 5 of 5 pass; 16 of 16 planted bugs caught | Simulated, RTL |
+| Shared parts (queues, control and packet memory, commands, pins) | 47 of 47 rules proven; 19 of 19 planted bugs caught | Formal proof |
+| Engine with the new features off | Identical to version 1 | Formal proof |
+| Codec on its own | 300 of 300 Ethernet, USB and HDLC packets; 0 of 1,000 Ethernet frames lost at ±13.5 ns spread jitter. The limits in `v2/DESIGN.md` still apply | Simulated, RTL |
+| Speed at 60 MHz | **3.77 ns to spare at the slow corner**, 4.81 typical, worst hold +0.17 | Layout timing analysis |
+| Slew, capacitance, routing, antenna, layout against design | **0 violations** at every corner. 67.6% full. 3 fanout warnings (9 to 11 loads against a guideline of 8); the slew and capacitance limits it stands for are met | Layout |
+| Same 5 tests on the finished gates, 3 random starts each | 15 of 15 pass | Gate-level, no delays |
+| Same 5 tests with the layout's own delays, slowest and fastest corner | 10 of 10 pass (1 random start). 102,389 wire and 98,470 cell delays, none skipped. The slow chip at 125 MHz fails, as it must | Gate-level with delays |
+| Tiny Tapeout precheck | Passes | Local run |
+| Power, and our metal over the memories | Reaches all 4 memories and all 94,580 cells; no stray contact. All 3 sabotaged copies are caught | Layout, local |
+| Voltage drop | 1.9 mV supply and 3.8 mV ground at worst, of 1.32 V. Short current spikes and the power switch are not covered | Layout, local |
+| Official GitHub build | **Not run** | - |
+| FPGA, real network, real silicon | **Not run** | Not tested |
+
+How the last faults were removed: the router held back 20% of the wiring space, which pushed unimportant wires onto detours of over 1 mm for a 0.2 mm trip.
+Four small gates drove such wires, giving 15 slow signals. Holding back 10% removed the detours. A last strengthening pass was tried instead and dropped: it rerouted the chip and left 40 slow signals.
 
 ## Milestone 1: UART transmitter from RTL to layout. Passes locally.
 
@@ -132,9 +157,9 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 
 ## Next
 
-1. One engine and its SRAM macro through layout, for a real answer on 60 MHz and macro power.
-2. Three engines with shared transducers, queues and pin routing. Then SERV and the host port.
-3. Decide on the version 2 design for fast data (`v2/DESIGN.md`, decision 12). Modelled block by block, not built.
+1. Official GitHub build of version 2.
+2. FPGA test. Needs a board.
+3. Competition write-up.
 
 ## Known issues
 
