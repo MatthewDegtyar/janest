@@ -5,8 +5,8 @@
 set -euo pipefail; cd "$(dirname "$0")/../../.."; . scripts/env.sh; export REPO="$PWD"; F="$(cd "$1" && pwd)"; N=tt_um_matthewdegtyar_protocol_emulator
 P="$PDK_ROOT/$PDK/libs.ref"; M="$P/sg13cmos5l_sram/verilog"; C="$P/sg13cmos5l_stdcell/verilog"; O="$PWD/runs/final_v1-sim/delays"; U=(); for u in "$C"/*udp*.v; do [ -e "$u" ] && U+=("$u"); done
 export GPI_USERS="$(cocotb-config --libpython);$(cocotb-config --pygpi-entry-point)" PYGPI_PYTHON_BIN="$(cocotb-config --python-bin)" PYTHONPATH="$PWD/test" COCOTB_TEST_MODULES=test COCOTB_TOPLEVEL=tb TOPLEVEL_LANG=verilog
-build() { local B="$O/$1" D="$F/sdf/$2/${N}__$2.sdf"; mkdir -p "$B"; python3 test/random_start.py "$C/sg13cmos5l_stdcell.v" "$M/RM_IHPSG13_1P_core_behavioral_bm_bist.v" "$B"; python3 test/delay_models.py "$M" "$D" "$B"
-  iverilog -g2012 -gspecify -ginterconnect -T$3 -DFUNCTIONAL -DSIM -DGL_TEST -DSDF="\"$B/delays.sdf\"" -o "$B/tb.vvp" -s tb "$B/sram_delay.v" "$B/core.v" test/tb.v "$F/nl/$N.nl.v" "$B/cells_delay.v" ${U[@]+"${U[@]}"}; }
+build() { local B="$O/$1" D="$F/sdf/$2/${N}__$2.sdf"; mkdir -p "$B"; python3 test/random_start.py "$C/sg13cmos5l_stdcell.v" "$M/RM_IHPSG13_1P_core_behavioral_bm_bist.v" "$B"; python3 test/delay_models.py "$M" "$D" "$B"; python3 test/plain_names.py "$F/nl/$N.nl.v" "$B/delays.sdf" "$B"
+  iverilog -g2012 -gspecify -ginterconnect -T$3 -DFUNCTIONAL -DSIM -DGL_TEST -DSDF="\"$B/delays.sdf\"" -o "$B/tb.vvp" -s tb "$B/sram_delay.v" "$B/core.v" test/tb.v "$B/netlist.v" "$B/cells_delay.v" ${U[@]+"${U[@]}"}; }
 # First a circuit small enough to work out by hand: wire 1 ns, buffer 2 ns (rise) or 3 ns (fall), wire 0.5 ns, and a gate whose model has conditional paths, 4 or 5 ns.
 Q="$O/ruler"; mkdir -p "$Q"; python3 test/random_start.py "$C/sg13cmos5l_stdcell.v" "$M/RM_IHPSG13_1P_core_behavioral_bm_bist.v" "$Q" && python3 test/delay_models.py "$M" "$F/sdf/nom_slow_1p08V_125C/${N}__nom_slow_1p08V_125C.sdf" "$Q" >/dev/null
 cat >"$Q/ruler.v" <<'V'
