@@ -22,7 +22,8 @@
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "OpenROAD.GlobalRouting": "Project.CriticalGlobalRouting",
-      "OpenROAD.ResizerTimingPostGRT": "Project.CriticalTimingRepair"
+      "OpenROAD.ResizerTimingPostGRT": "Project.CriticalTimingRepair",
+      "OpenROAD.RepairAntennasPostDRT": "Project.AntennaRepairAndStop"
     }
   },
   "MACROS": {

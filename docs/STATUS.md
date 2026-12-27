@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27. **Version 2 is laid out and passes every local check (next section).** Its official GitHub build has not been run. Version 1 passed the official build and stays as the fallback.
+Updated 2026-12-27. **Version 2 is laid out and passes every local check (next section).** It also passes the official GitHub build. Version 1 stays as the fallback.
 
 ## Version 2: the whole chip with two codecs and packet memory
 
@@ -21,7 +21,8 @@ Layout `v2final`, built in one run from the committed settings (commit `56fe8f9`
 | Tiny Tapeout precheck | Passes | Local run |
 | Power, and our metal over the memories | Reaches all 4 memories and all 94,580 cells; no stray contact. All 3 sabotaged copies are caught | Layout, local |
 | Voltage drop | 1.9 mV supply and 3.8 mV ground at worst, of 1.32 V. Short current spikes and the power switch are not covered | Layout, local |
-| Official GitHub build | **Not run** | - |
+| **Official GitHub build** (`223d211`, run 52079916908) | **Passes: layout, precheck, viewer, and the 5 chip tests on the finished circuit.** The layout is identical to `v2final`, shape for shape, so every local check applies to it. It took 5 h 30 min; GitHub stops a job at 6 h | Official CI |
+| Shorter build: antenna repair ends when nothing is left to repair | Same layout and netlist, byte for byte, with 3 passes instead of 10. The 7 dropped passes and the wiring check after the third took 58 min on GitHub. Not yet run there | Layout, local |
 | FPGA, real network, real silicon | **Not run** | Not tested |
 
 How the last faults were removed: the router held back 20% of the wiring space, which pushed unimportant wires onto detours of over 1 mm for a 0.2 mm trip.
@@ -157,8 +158,8 @@ much as they did in the UART layout.** Both are estimates. Everything outside th
 
 ## Next
 
-1. Official GitHub build of version 2.
-2. FPGA test. Needs a board.
+1. FPGA test. Needs a board.
+2. Protocols never planned for, by program only.
 3. Competition write-up.
 
 ## Known issues
