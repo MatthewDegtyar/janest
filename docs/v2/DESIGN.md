@@ -4,6 +4,10 @@ Status: **built, 2026-12-27.** The design is in `src/`, laid out, and passes its
 This page is the study that came first, kept as written. Three things differ in the chip: it is 67.6% full, not an estimate; the codec's clock-recovery sum uses faster adders; and
 packets give up one clock to a waiting SERV or host after each access.
 
+**As built** (top part of `docs/diagrams/final_v2.png`):
+
+![Architecture as built](../diagrams/architecture_v2.png)
+
 **As studied on 2026-12-23:** the numbers come from throwaway models in `model/`,
 rerun with `SERV=<serv checkout> model/run_all.sh` and `model/prove_same.sh`. The blocks were tested one at a time, each one's real output
 feeding the next. At that point they had not been joined into one chip.
